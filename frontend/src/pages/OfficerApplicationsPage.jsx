@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { CheckCircle2, Eye, FileWarning, RefreshCw, ShieldCheck, X, XCircle } from 'lucide-react'
+import { Banknote, CheckCircle2, Eye, FileWarning, RefreshCw, ShieldCheck, X, XCircle } from 'lucide-react'
 import DashboardLayout from '../components/DashboardLayout'
 import api, { extractErrorMessage } from '../lib/api'
 
@@ -69,6 +69,22 @@ export default function OfficerApplicationsPage() {
     }
   }
 
+  const handleDisburse = async () => {
+    if (!selected) return
+    setActing(true)
+    try {
+      const res = await api.post(`/officer/applications/${selected.id}/disburse`, {})
+      const loan = res.data?.data
+      toast.success(`Disbursed loan ${loan?.loanNumber || ''} to customer account!`)
+      setSelected(null)
+      loadList()
+    } catch (err) {
+      toast.error(extractErrorMessage(err))
+    } finally {
+      setActing(false)
+    }
+  }
+
   const previewDoc = async (docId) => {
     try {
       const res = await api.get(`/loans/documents/${docId}/file`, { responseType: 'blob' })
@@ -96,6 +112,8 @@ export default function OfficerApplicationsPage() {
             <option value="DOCUMENTS_REQUIRED">DOCUMENTS_REQUIRED</option>
             <option value="VERIFIED">VERIFIED</option>
             <option value="APPROVED">APPROVED</option>
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="CLOSED">CLOSED</option>
             <option value="REJECTED">REJECTED</option>
           </select>
         </div>
@@ -256,6 +274,22 @@ export default function OfficerApplicationsPage() {
             </div>
 
             {/* Officer Actions */}
+            {selected.status === 'APPROVED' && (
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  Approved loan ready for atomic disbursement into the customer&apos;s bank account and EMI schedule creation.
+                </p>
+                <button
+                  type="button"
+                  disabled={acting}
+                  onClick={handleDisburse}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-navy-950 text-xs font-bold shrink-0"
+                >
+                  <Banknote className="w-4 h-4" /> Disburse Loan
+                </button>
+              </div>
+            )}
+
             {(selected.status === 'PENDING' || selected.status === 'DOCUMENTS_REQUIRED' || selected.status === 'VERIFIED') && (
               <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <textarea

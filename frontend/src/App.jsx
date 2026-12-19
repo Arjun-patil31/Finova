@@ -15,10 +15,12 @@ import TransferPage from './pages/TransferPage'
 import BeneficiariesPage from './pages/BeneficiariesPage'
 import KycVerificationPage from './pages/KycVerificationPage'
 import LoansPage from './pages/LoansPage'
+import RepaymentsPage from './pages/RepaymentsPage'
 import LoanOfficerDashboard from './pages/LoanOfficerDashboard'
 import OfficerApplicationsPage from './pages/OfficerApplicationsPage'
 import OfficerKycPage from './pages/OfficerKycPage'
 import OfficerRiskPage from './pages/OfficerRiskPage'
+import OfficerRepaymentsPage from './pages/OfficerRepaymentsPage'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminAccountsPage from './pages/AdminAccountsPage'
 import AdminTransactionsPage from './pages/AdminTransactionsPage'
@@ -123,11 +125,7 @@ export default function App() {
             path="/dashboard/repayments"
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER']}>
-                <ModulePlaceholderPage
-                  title="EMI Repayments"
-                  phase="Phase 4 — EMI Engine"
-                  description="Amortization schedules, manual & auto-debit EMI payments, and early closure are slated for Phase 4."
-                />
+                <RepaymentsPage />
               </ProtectedRoute>
             }
           />
@@ -194,6 +192,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['LOAN_OFFICER', 'ADMIN']}>
                 <OfficerRiskPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/officer/repayments"
+            element={
+              <ProtectedRoute allowedRoles={['LOAN_OFFICER', 'ADMIN']}>
+                <OfficerRepaymentsPage />
               </ProtectedRoute>
             }
           />

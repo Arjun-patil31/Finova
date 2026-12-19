@@ -176,6 +176,54 @@ export default function CustomerDashboard() {
           </div>
         </div>
 
+        {/* Active Loans & Upcoming EMI Summary */}
+        <div className="grid md:grid-cols-3 gap-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-card flex items-center justify-between">
+            <div>
+              <p className="text-xs text-slate-500">Active Loans</p>
+              <p className="mt-1 text-2xl font-extrabold text-navy-900 dark:text-white">
+                {loading ? '—' : summary?.activeLoanCount ?? 0}
+              </p>
+              <Link to="/dashboard/repayments" className="text-[11px] font-semibold text-emerald-600 hover:underline">
+                Manage Repayments →
+              </Link>
+            </div>
+            <Landmark className="w-8 h-8 text-emerald-500/80" />
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-card flex items-center justify-between">
+            <div>
+              <p className="text-xs text-slate-500">Outstanding Loan Principal</p>
+              <p className="mt-1 text-2xl font-extrabold text-navy-900 dark:text-white">
+                {loading ? '—' : formatINR(summary?.outstandingLoanAmount)}
+              </p>
+              <p className="text-[11px] text-slate-400">Across active disbursed loans</p>
+            </div>
+            <CalendarClock className="w-8 h-8 text-navy-700/70 dark:text-slate-300" />
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-card flex items-center justify-between">
+            <div>
+              <p className="text-xs text-slate-500">
+                Next EMI {summary?.upcomingEmiDueDate ? `(Due ${summary.upcomingEmiDueDate})` : ''}
+              </p>
+              <p className="mt-1 text-2xl font-extrabold text-navy-900 dark:text-white">
+                {loading ? '—' : formatINR(summary?.upcomingEmiAmount)}
+              </p>
+              {(summary?.overdueEmiCount ?? 0) > 0 ? (
+                <Link to="/dashboard/repayments" className="text-[11px] font-bold text-rose-500 hover:underline">
+                  {summary.overdueEmiCount} overdue EMI(s) — Pay now →
+                </Link>
+              ) : (
+                <Link to="/dashboard/repayments" className="text-[11px] font-semibold text-emerald-600 hover:underline">
+                  View Schedule →
+                </Link>
+              )}
+            </div>
+            <CreditCard className="w-8 h-8 text-amber-500/80" />
+          </div>
+        </div>
+
         {/* Accounts & Monthly Analytics */}
         <div className="grid lg:grid-cols-12 gap-6">
           {/* Monthly Income vs Expense Chart */}

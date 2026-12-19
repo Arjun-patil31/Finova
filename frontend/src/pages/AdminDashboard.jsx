@@ -79,10 +79,8 @@ export default function AdminDashboard() {
         {/* KPI Row */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
-            { label: 'Total Users', val: overview?.totalUsers ?? 0, icon: Users },
             { label: 'Customers', val: overview?.totalCustomers ?? 0, icon: UserCheck },
             { label: 'Loan Officers', val: overview?.totalLoanOfficers ?? 0, icon: Briefcase },
-            { label: 'Administrators', val: overview?.totalAdmins ?? 0, icon: ShieldCheck },
             { label: 'Bank Accounts', val: `${overview?.activeBankAccounts ?? 0} / ${overview?.totalBankAccounts ?? 0} active`, icon: Wallet },
             { label: 'Frozen Accounts', val: overview?.frozenBankAccounts ?? 0, icon: Lock },
             {
@@ -93,12 +91,20 @@ export default function AdminDashboard() {
               icon: Wallet,
             },
             {
-              label: 'Transaction Volume',
+              label: 'Loans Disbursed',
               val: new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
-                Number(overview?.totalTransactionVolume || 0)
+                Number(overview?.totalLoansDisbursed || 0)
               ),
-              icon: ArrowLeftRight,
+              icon: Briefcase,
             },
+            {
+              label: 'Outstanding Loans',
+              val: new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
+                Number(overview?.outstandingLoanAmount || 0)
+              ),
+              icon: ShieldCheck,
+            },
+            { label: 'Pending / Overdue', val: `${overview?.pendingApplications ?? 0} apps · ${overview?.overdueEmis ?? 0} EMIs`, icon: ArrowLeftRight },
           ].map((k) => {
             const Icon = k.icon
             return (

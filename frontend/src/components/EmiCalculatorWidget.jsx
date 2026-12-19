@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { Calculator, ChevronDown, ChevronUp } from 'lucide-react'
+import api from '../lib/api'
 
 const LOAN_PRESETS = [
   { id: 'personal', label: 'Personal Loan', defaultAmount: 500000, maxAmount: 2500000, defaultRate: 11.5, maxTenureYears: 5 },
@@ -25,6 +26,30 @@ export default function EmiCalculatorWidget({ embedded = false, applyHref = '/re
   const [annualRate, setAnnualRate] = useState(LOAN_PRESETS[0].defaultRate)
   const [tenureYears, setTenureYears] = useState(4)
   const [showSchedule, setShowSchedule] = useState(false)
+  const [showAllRows, setShowAllRows] = useState(false)
+  const [serverCalc, setServerCalc] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.post('/emi/calculate', {
+          principal,
+          annualInterestRate: annualRate,
+          tenureMonths: tenureYears * 12,
+        })
+        if (!cancelled) {
+          setServerCalc(res.data?.data || null)
+        }
+      } catch {
+        // Fallback to local calculation preview if offline
+      }
+    }, 180)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [principal, annualRate, tenureYears])
 
   const handleSelectType = (preset) => {
     setSelectedType(preset)
@@ -66,14 +91,31 @@ export default function EmiCalculatorWidget({ embedded = false, applyHref = '/re
     }
 
     const totalPayable = principal + totalInterest
-    return {
-      monthlyEmi: Math.round(emi),
-      totalInterest: Math.round(totalInterest),
-      totalPayable: Math.round(totalPayable),
-      months,
-      schedule,
-    }
-  }, [principal, annualRate, tenureYears])
+    const activeResult = serverCalc
+      ? {
+          monthlyEmi: Number(serverCalc.monthlyEmi),
+          totalInterest: Number(serverCalc.totalInterestPayable),
+          totalPayable: Number(serverCalc.totalPayable),
+          months: serverCalc.tenureMonths,
+          schedule: serverCalc.schedule.map((row) => ({
+            installment: row.installmentNumber,
+            dueDate: row.dueDate,
+            emi: Number(row.emiAmount),
+            principal: Number(row.principalComponent),
+            interest: Number(row.interestComponent),
+            balance: Number(row.closingPrincipal),
+          })),
+        }
+      : {
+          monthlyEmi: Math.round(emi),
+          totalInterest: Math.round(totalInterest),
+          totalPayable: Math.round(totalPayable),
+          months,
+          schedule,
+        }
+
+    return activeResult
+  }, [principal, annualRate, tenureYears, serverCalc])
 
   const chartData = [
     { name: 'Principal Amount', value: principal },
@@ -268,6 +310,7 @@ export default function EmiCalculatorWidget({ embedded = false, applyHref = '/re
             <thead className="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="py-2 font-semibold">Month</th>
+                <th className="py-2 font-semibold">Due Date</th>
                 <th className="py-2 font-semibold">EMI</th>
                 <th className="py-2 font-semibold">Principal</th>
                 <th className="py-2 font-semibold">Interest</th>
@@ -275,9 +318,10 @@ export default function EmiCalculatorWidget({ embedded = false, applyHref = '/re
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {calculation.schedule.slice(0, 12).map((row) => (
+              {(showAllRows ? calculation.schedule : calculation.schedule.slice(0, 12)).map((row) => (
                 <tr key={row.installment}>
                   <td className="py-2 font-medium text-navy-900 dark:text-white">#{row.installment}</td>
+                  <td className="py-2 text-slate-400">{row.dueDate || '—'}</td>
                   <td className="py-2">{formatCurrency(row.emi)}</td>
                   <td className="py-2 text-emerald-600 dark:text-emerald-400">{formatCurrency(row.principal)}</td>
                   <td className="py-2 text-slate-500">{formatCurrency(row.interest)}</td>
@@ -287,9 +331,18 @@ export default function EmiCalculatorWidget({ embedded = false, applyHref = '/re
             </tbody>
           </table>
           {calculation.schedule.length > 12 && (
-            <p className="text-xs text-slate-400 mt-3">
-              Showing first 12 of {calculation.schedule.length} installments (simulated reducing-balance schedule).
-            </p>
+            <div className="flex items-center justify-between text-xs text-slate-400 mt-3">
+              <span>
+                Showing {showAllRows ? calculation.schedule.length : 12} of {calculation.schedule.length} installments (backend BigDecimal schedule).
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAllRows((v) => !v)}
+                className="font-semibold text-emerald-600 hover:underline"
+              >
+                {showAllRows ? 'Show first 12' : `Show all ${calculation.schedule.length}`}
+              </button>
+            </div>
           )}
         </div>
       )}

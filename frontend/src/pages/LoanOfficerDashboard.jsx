@@ -31,11 +31,11 @@ export default function LoanOfficerDashboard() {
 
   const cards = [
     { label: 'Pending Review', value: overview?.awaitingVerification ?? 0, icon: Clock, color: 'text-amber-500' },
-    { label: 'Docs Required', value: overview?.documentsRequired ?? 0, icon: FileWarning, color: 'text-orange-500' },
     { label: 'Verified Queue', value: overview?.verifiedAwaitingApproval ?? 0, icon: Briefcase, color: 'text-blue-500' },
-    { label: 'Approved Loans', value: overview?.approvedLoans ?? 0, icon: CheckCircle2, color: 'text-emerald-500' },
-    { label: 'Rejected Loans', value: overview?.rejectedLoans ?? 0, icon: XCircle, color: 'text-rose-500' },
-    { label: 'Pending KYC', value: overview?.pendingKycReviews ?? 0, icon: BadgeCheck, color: 'text-emerald-500' },
+    { label: 'Approved Ready', value: overview?.approvedLoans ?? 0, icon: CheckCircle2, color: 'text-emerald-500' },
+    { label: 'Active Loans', value: overview?.activeLoans ?? 0, icon: BadgeCheck, color: 'text-emerald-600' },
+    { label: 'Overdue EMIs', value: overview?.overdueEmis ?? 0, icon: ShieldAlert, color: 'text-rose-500' },
+    { label: 'Rejected / Docs', value: (overview?.rejectedLoans ?? 0) + (overview?.documentsRequired ?? 0), icon: XCircle, color: 'text-slate-500' },
   ]
 
   const riskPoolData = [
@@ -113,6 +113,9 @@ export default function LoanOfficerDashboard() {
             <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
               <h2 className="text-base font-bold text-navy-900 dark:text-white">Recent Loan Requests</h2>
               <div className="flex gap-3 text-xs font-semibold">
+                <Link to="/officer/repayments" className="text-rose-600 hover:underline">
+                  Overdue EMIs →
+                </Link>
                 <Link to="/officer/kyc" className="text-navy-700 dark:text-slate-300 hover:underline">
                   KYC Reviews →
                 </Link>

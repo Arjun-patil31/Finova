@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { CheckCircle2, Eye, FileUp, Landmark, ShieldCheck, Sparkles, X } from 'lucide-react'
 import DashboardLayout from '../components/DashboardLayout'
@@ -593,13 +594,23 @@ export default function LoansPage() {
                         <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">Note: {app.decisionReason}</p>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openDetail(app.id)}
-                      className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5"
-                    >
-                      <Eye className="w-3.5 h-3.5" /> Details &amp; Docs
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {(app.status === 'ACTIVE' || app.status === 'CLOSED') && (
+                        <Link
+                          to="/dashboard/repayments"
+                          className="px-3.5 py-2 rounded-xl bg-emerald-500/15 text-emerald-600 text-xs font-semibold"
+                        >
+                          EMI Schedule →
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openDetail(app.id)}
+                        className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <Eye className="w-3.5 h-3.5" /> Details &amp; Docs
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
