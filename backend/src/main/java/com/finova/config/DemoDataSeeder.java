@@ -8,6 +8,12 @@ import com.finova.account.dto.CreateAccountRequest;
 import com.finova.beneficiary.BeneficiaryRepository;
 import com.finova.beneficiary.BeneficiaryService;
 import com.finova.beneficiary.dto.CreateBeneficiaryRequest;
+import com.finova.loan.LoanApplicationRepository;
+import com.finova.loan.LoanApplicationService;
+import com.finova.loan.LoanType;
+import com.finova.loan.LoanTypeRepository;
+import com.finova.loan.dto.LoanApplicationResponse;
+import com.finova.loan.dto.SubmitLoanApplicationRequest;
 import com.finova.notification.NotificationService;
 import com.finova.transaction.TransactionCoordinator;
 import com.finova.transaction.dto.DepositWithdrawRequest;
@@ -23,6 +29,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -41,6 +50,9 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final TransactionCoordinator transactionCoordinator;
     private final BeneficiaryRepository beneficiaryRepository;
     private final BeneficiaryService beneficiaryService;
+    private final LoanTypeRepository loanTypeRepository;
+    private final LoanApplicationRepository loanApplicationRepository;
+    private final LoanApplicationService loanApplicationService;
 
     public DemoDataSeeder(
             UserRepository userRepository,
@@ -51,7 +63,10 @@ public class DemoDataSeeder implements CommandLineRunner {
             BankAccountService bankAccountService,
             TransactionCoordinator transactionCoordinator,
             BeneficiaryRepository beneficiaryRepository,
-            BeneficiaryService beneficiaryService
+            BeneficiaryService beneficiaryService,
+            LoanTypeRepository loanTypeRepository,
+            LoanApplicationRepository loanApplicationRepository,
+            LoanApplicationService loanApplicationService
     ) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -62,6 +77,9 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.transactionCoordinator = transactionCoordinator;
         this.beneficiaryRepository = beneficiaryRepository;
         this.beneficiaryService = beneficiaryService;
+        this.loanTypeRepository = loanTypeRepository;
+        this.loanApplicationRepository = loanApplicationRepository;
+        this.loanApplicationService = loanApplicationService;
     }
 
     @Override
@@ -70,7 +88,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                 "Vikram", "Mehta", "admin@finova.local", "+91-9000000001",
                 "FinovaAdmin@2026!", RoleName.ADMIN, KycStatus.VERIFIED
         );
-        seedUserIfAbsent(
+        User officer1 = seedUserIfAbsent(
                 "Ananya", "Rao", "officer1@finova.local", "+91-9000000002",
                 "FinovaOfficer@2026!", RoleName.LOAN_OFFICER, KycStatus.VERIFIED
         );
@@ -92,7 +110,76 @@ public class DemoDataSeeder implements CommandLineRunner {
         );
 
         seedSampleBankingData(aarav, kabir);
+        seedSampleLoanApplications(aarav, kabir, officer1);
         log.info("Finova demo seed verification completed.");
+    }
+
+    private void seedSampleLoanApplications(User aarav, User kabir, User officer1) {
+        if (loanApplicationRepository.count() > 0) {
+            return;
+        }
+        LoanType personal = loanTypeRepository.findByCode("FINV_PERSONAL").orElse(null);
+        LoanType vehicle = loanTypeRepository.findByCode("FINV_VEHICLE").orElse(null);
+        LoanType business = loanTypeRepository.findByCode("FINV_BUSINESS").orElse(null);
+        if (personal == null || vehicle == null || business == null) {
+            return;
+        }
+
+        var aaravAccounts = bankAccountRepository.findByUserIdOrderByCreatedAtDesc(aarav.getId());
+        var kabirAccounts = bankAccountRepository.findByUserIdOrderByCreatedAtDesc(kabir.getId());
+        if (aaravAccounts.isEmpty() || kabirAccounts.isEmpty()) {
+            return;
+        }
+
+        // 1. Pending Personal Loan (Low Risk)
+        loanApplicationService.submitApplication(
+                aarav.getId(),
+                new SubmitLoanApplicationRequest(
+                        personal.getId(), aaravAccounts.get(0).getId(),
+                        new BigDecimal("300000.00"), 36,
+                        "Home renovation & furnishing", "SALARIED", "Finova Tech Pvt Ltd",
+                        5, new BigDecimal("115000.00"), new BigDecimal("10000.00"), 790
+                )
+        );
+
+        try {
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken(
+                            officer1.getEmail(),
+                            null,
+                            java.util.List.of(new SimpleGrantedAuthority("ROLE_LOAN_OFFICER"))
+                    )
+            );
+            // 2. Approved Vehicle Loan
+            LoanApplicationResponse vehicleApp = loanApplicationService.submitApplication(
+                    kabir.getId(),
+                    new SubmitLoanApplicationRequest(
+                            vehicle.getId(), kabirAccounts.get(0).getId(),
+                            new BigDecimal("650000.00"), 48,
+                            "Electric sedan purchase", "SALARIED", "Apex Logistics",
+                            4, new BigDecimal("95000.00"), new BigDecimal("5000.00"), 765
+                    )
+            );
+            loanApplicationService.verifyApplication(vehicleApp.id(), officer1.getId(), officer1.getEmail(), "Income & KYC verified");
+            loanApplicationService.approveApplication(vehicleApp.id(), officer1.getId(), officer1.getEmail(), "Strong creditworthiness and low DTI");
+
+            // 3. Rejected Business Loan (High DTI)
+            LoanApplicationResponse bizApp = loanApplicationService.submitApplication(
+                    kabir.getId(),
+                    new SubmitLoanApplicationRequest(
+                            business.getId(), kabirAccounts.get(0).getId(),
+                            new BigDecimal("2500000.00"), 24,
+                            "Warehouse expansion", "SELF_EMPLOYED", "Verma Traders",
+                            1, new BigDecimal("55000.00"), new BigDecimal("35000.00"), 585
+                    )
+            );
+            loanApplicationService.rejectApplication(
+                    bizApp.id(), officer1.getId(), officer1.getEmail(),
+                    "Debt-to-income ratio exceeds policy threshold for requested tenure."
+            );
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     private void seedSampleBankingData(User aarav, User kabir) {
