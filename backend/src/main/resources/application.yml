@@ -76,6 +76,9 @@ finova:
     kyc-path: ${FILE_STORAGE_PATH:./storage/kyc-documents}
   demo:
     seed-enabled: ${DEMO_SEED_ENABLED:false}
+  banking:
+    max-demo-deposit-amount: 100000.00
+    max-demo-withdrawal-amount: 100000.00
 
 logging:
   level:
