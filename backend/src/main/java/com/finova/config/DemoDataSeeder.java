@@ -8,8 +8,14 @@ import com.finova.account.dto.CreateAccountRequest;
 import com.finova.beneficiary.BeneficiaryRepository;
 import com.finova.beneficiary.BeneficiaryService;
 import com.finova.beneficiary.dto.CreateBeneficiaryRequest;
+import com.finova.emi.EmiSchedulerService;
+import com.finova.emi.LoanRepaymentCoordinator;
+import com.finova.emi.dto.LoanResponse;
+import com.finova.emi.dto.PayEmiRequest;
 import com.finova.loan.LoanApplicationRepository;
 import com.finova.loan.LoanApplicationService;
+import com.finova.loan.LoanDisbursementService;
+import com.finova.loan.LoanRepository;
 import com.finova.loan.LoanType;
 import com.finova.loan.LoanTypeRepository;
 import com.finova.loan.dto.LoanApplicationResponse;
@@ -25,6 +31,8 @@ import com.finova.user.RoleRepository;
 import com.finova.user.User;
 import com.finova.user.UserRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -53,6 +61,10 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final LoanTypeRepository loanTypeRepository;
     private final LoanApplicationRepository loanApplicationRepository;
     private final LoanApplicationService loanApplicationService;
+    private final LoanRepository loanRepository;
+    private final LoanDisbursementService loanDisbursementService;
+    private final LoanRepaymentCoordinator loanRepaymentCoordinator;
+    private final EmiSchedulerService emiSchedulerService;
 
     public DemoDataSeeder(
             UserRepository userRepository,
@@ -66,7 +78,11 @@ public class DemoDataSeeder implements CommandLineRunner {
             BeneficiaryService beneficiaryService,
             LoanTypeRepository loanTypeRepository,
             LoanApplicationRepository loanApplicationRepository,
-            LoanApplicationService loanApplicationService
+            LoanApplicationService loanApplicationService,
+            LoanRepository loanRepository,
+            LoanDisbursementService loanDisbursementService,
+            LoanRepaymentCoordinator loanRepaymentCoordinator,
+            EmiSchedulerService emiSchedulerService
     ) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -80,6 +96,10 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.loanTypeRepository = loanTypeRepository;
         this.loanApplicationRepository = loanApplicationRepository;
         this.loanApplicationService = loanApplicationService;
+        this.loanRepository = loanRepository;
+        this.loanDisbursementService = loanDisbursementService;
+        this.loanRepaymentCoordinator = loanRepaymentCoordinator;
+        this.emiSchedulerService = emiSchedulerService;
     }
 
     @Override
@@ -111,6 +131,7 @@ public class DemoDataSeeder implements CommandLineRunner {
 
         seedSampleBankingData(aarav, kabir);
         seedSampleLoanApplications(aarav, kabir, officer1);
+        seedSampleActiveLoan(aarav, officer1);
         log.info("Finova demo seed verification completed.");
     }
 
@@ -177,6 +198,52 @@ public class DemoDataSeeder implements CommandLineRunner {
                     bizApp.id(), officer1.getId(), officer1.getEmail(),
                     "Debt-to-income ratio exceeds policy threshold for requested tenure."
             );
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private void seedSampleActiveLoan(User aarav, User officer1) {
+        if (loanRepository.count() > 0) {
+            return;
+        }
+        LoanType edu = loanTypeRepository.findByCode("FINV_EDUCATION").orElse(null);
+        var aaravAccounts = bankAccountRepository.findByUserIdOrderByCreatedAtDesc(aarav.getId());
+        if (edu == null || aaravAccounts.isEmpty()) {
+            return;
+        }
+
+        try {
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken(
+                            officer1.getEmail(),
+                            null,
+                            java.util.List.of(new SimpleGrantedAuthority("ROLE_LOAN_OFFICER"))
+                    )
+            );
+            LoanApplicationResponse eduApp = loanApplicationService.submitApplication(
+                    aarav.getId(),
+                    new SubmitLoanApplicationRequest(
+                            edu.getId(), aaravAccounts.get(0).getId(),
+                            new BigDecimal("240000.00"), 24,
+                            "Cloud Architecture Certification", "SALARIED", "Finova Tech Pvt Ltd",
+                            5, new BigDecimal("115000.00"), new BigDecimal("10000.00"), 790
+                    )
+            );
+            loanApplicationService.verifyApplication(eduApp.id(), officer1.getId(), officer1.getEmail(), "Verified salary slips & KYC");
+            loanApplicationService.approveApplication(eduApp.id(), officer1.getId(), officer1.getEmail(), "Approved for immediate disbursement");
+
+            LocalDate pastAnchor = LocalDate.now(ZoneOffset.UTC).minusMonths(2).minusDays(3);
+            LoanResponse disbursed = loanDisbursementService.disburseLoanWithAnchorDate(
+                    eduApp.id(), officer1.getId(), officer1.getEmail(), aaravAccounts.get(0).getId(), pastAnchor
+            );
+            loanRepaymentCoordinator.payEmi(
+                    aarav.getId(),
+                    disbursed.id(),
+                    new PayEmiRequest(aaravAccounts.get(0).getId(), null, "seed-emi-1-aarav"),
+                    null
+            );
+            emiSchedulerService.runDailyEmiSweep(LocalDate.now(ZoneOffset.UTC));
         } finally {
             SecurityContextHolder.clearContext();
         }

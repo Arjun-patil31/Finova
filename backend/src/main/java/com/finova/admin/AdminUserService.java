@@ -6,9 +6,15 @@ import com.finova.audit.AuditLog;
 import com.finova.audit.AuditLogRepository;
 import com.finova.audit.AuditOutcome;
 import com.finova.audit.AuditService;
+import com.finova.emi.EmiScheduleRepository;
+import com.finova.emi.EmiStatus;
 import com.finova.exception.BadRequestException;
 import com.finova.exception.ConflictException;
 import com.finova.exception.ResourceNotFoundException;
+import com.finova.loan.LoanApplicationRepository;
+import com.finova.loan.LoanApplicationStatus;
+import com.finova.loan.LoanRepository;
+import com.finova.loan.LoanStatus;
 import com.finova.transaction.TransactionRepository;
 import com.finova.user.Role;
 import com.finova.user.RoleName;
@@ -33,6 +39,9 @@ public class AdminUserService {
     private final AuditLogRepository auditLogRepository;
     private final BankAccountRepository bankAccountRepository;
     private final TransactionRepository transactionRepository;
+    private final LoanApplicationRepository loanApplicationRepository;
+    private final LoanRepository loanRepository;
+    private final EmiScheduleRepository emiScheduleRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
 
@@ -42,6 +51,9 @@ public class AdminUserService {
             AuditLogRepository auditLogRepository,
             BankAccountRepository bankAccountRepository,
             TransactionRepository transactionRepository,
+            LoanApplicationRepository loanApplicationRepository,
+            LoanRepository loanRepository,
+            EmiScheduleRepository emiScheduleRepository,
             PasswordEncoder passwordEncoder,
             AuditService auditService
     ) {
@@ -50,6 +62,9 @@ public class AdminUserService {
         this.auditLogRepository = auditLogRepository;
         this.bankAccountRepository = bankAccountRepository;
         this.transactionRepository = transactionRepository;
+        this.loanApplicationRepository = loanApplicationRepository;
+        this.loanRepository = loanRepository;
+        this.emiScheduleRepository = emiScheduleRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditService = auditService;
     }
@@ -139,17 +154,33 @@ public class AdminUserService {
         long totalAccounts = bankAccountRepository.count();
         long activeAccounts = bankAccountRepository.countByStatus(AccountStatus.ACTIVE);
         long frozenAccounts = bankAccountRepository.countByStatus(AccountStatus.FROZEN);
+        long pendingApps = loanApplicationRepository.countByStatus(LoanApplicationStatus.PENDING)
+                + loanApplicationRepository.countByStatus(LoanApplicationStatus.DOCUMENTS_REQUIRED)
+                + loanApplicationRepository.countByStatus(LoanApplicationStatus.VERIFIED);
+        long approvedApps = loanApplicationRepository.countByStatus(LoanApplicationStatus.APPROVED)
+                + loanApplicationRepository.countByStatus(LoanApplicationStatus.ACTIVE)
+                + loanApplicationRepository.countByStatus(LoanApplicationStatus.CLOSED);
+        long rejectedApps = loanApplicationRepository.countByStatus(LoanApplicationStatus.REJECTED);
+        long activeLoans = loanRepository.countByStatus(LoanStatus.ACTIVE);
+        long overdueEmis = emiScheduleRepository.countByStatus(EmiStatus.OVERDUE);
 
-        return Map.of(
-                "totalUsers", totalUsers,
-                "totalCustomers", customers,
-                "totalLoanOfficers", officers,
-                "totalAdmins", admins,
-                "totalBankAccounts", totalAccounts,
-                "activeBankAccounts", activeAccounts,
-                "frozenBankAccounts", frozenAccounts,
-                "totalSimulatedBalances", bankAccountRepository.sumCustomerBalances(),
-                "totalTransactionVolume", transactionRepository.sumCompletedVolume()
+        return Map.ofEntries(
+                Map.entry("totalUsers", totalUsers),
+                Map.entry("totalCustomers", customers),
+                Map.entry("totalLoanOfficers", officers),
+                Map.entry("totalAdmins", admins),
+                Map.entry("totalBankAccounts", totalAccounts),
+                Map.entry("activeBankAccounts", activeAccounts),
+                Map.entry("frozenBankAccounts", frozenAccounts),
+                Map.entry("totalSimulatedBalances", bankAccountRepository.sumCustomerBalances()),
+                Map.entry("totalTransactionVolume", transactionRepository.sumCompletedVolume()),
+                Map.entry("pendingApplications", pendingApps),
+                Map.entry("approvedLoans", approvedApps),
+                Map.entry("rejectedLoans", rejectedApps),
+                Map.entry("activeLoans", activeLoans),
+                Map.entry("totalLoansDisbursed", loanRepository.sumTotalDisbursedPrincipal()),
+                Map.entry("outstandingLoanAmount", loanRepository.sumActiveOutstandingPrincipal()),
+                Map.entry("overdueEmis", overdueEmis)
         );
     }
 

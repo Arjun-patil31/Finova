@@ -6,6 +6,8 @@ import com.finova.account.BankAccountRepository;
 import com.finova.audit.AuditOutcome;
 import com.finova.audit.AuditService;
 import com.finova.common.PrivateDocumentStorageService;
+import com.finova.emi.EmiScheduleRepository;
+import com.finova.emi.EmiStatus;
 import com.finova.exception.BadRequestException;
 import com.finova.exception.ResourceNotFoundException;
 import com.finova.kyc.KycDocumentRepository;
@@ -61,6 +63,8 @@ public class LoanApplicationService {
     private final PrivateDocumentStorageService storageService;
     private final NotificationService notificationService;
     private final AuditService auditService;
+    private final LoanRepository loanRepository;
+    private final EmiScheduleRepository emiScheduleRepository;
 
     public LoanApplicationService(
             LoanApplicationRepository applicationRepository,
@@ -74,7 +78,9 @@ public class LoanApplicationService {
             RiskScoringEngine riskScoringEngine,
             PrivateDocumentStorageService storageService,
             NotificationService notificationService,
-            AuditService auditService
+            AuditService auditService,
+            LoanRepository loanRepository,
+            EmiScheduleRepository emiScheduleRepository
     ) {
         this.applicationRepository = applicationRepository;
         this.loanTypeRepository = loanTypeRepository;
@@ -88,6 +94,8 @@ public class LoanApplicationService {
         this.storageService = storageService;
         this.notificationService = notificationService;
         this.auditService = auditService;
+        this.loanRepository = loanRepository;
+        this.emiScheduleRepository = emiScheduleRepository;
     }
 
     @Transactional(readOnly = true)
@@ -481,21 +489,29 @@ public class LoanApplicationService {
         long mediumRisk = riskAssessmentRepository.countByRiskCategory(RiskCategory.MEDIUM_RISK);
         long highRisk = riskAssessmentRepository.countByRiskCategory(RiskCategory.HIGH_RISK);
         long pendingKyc = kycDocumentRepository.countByStatus(KycDocumentStatus.PENDING);
+        long activeLoans = loanRepository.countByStatus(LoanStatus.ACTIVE);
+        long closedLoans = loanRepository.countByStatus(LoanStatus.CLOSED);
+        long overdueEmis = emiScheduleRepository.countByStatus(EmiStatus.OVERDUE);
 
-        return Map.of(
-                "pendingApplications", pending + docsRequired,
-                "awaitingVerification", pending,
-                "documentsRequired", docsRequired,
-                "verifiedAwaitingApproval", verified,
-                "approvedLoans", approved,
-                "rejectedLoans", rejected,
-                "highRiskApplications", highRisk,
-                "pendingKycReviews", pendingKyc,
-                "riskPoolSummary", Map.of(
+        return Map.ofEntries(
+                Map.entry("pendingApplications", pending + docsRequired),
+                Map.entry("awaitingVerification", pending),
+                Map.entry("documentsRequired", docsRequired),
+                Map.entry("verifiedAwaitingApproval", verified),
+                Map.entry("approvedLoans", approved),
+                Map.entry("rejectedLoans", rejected),
+                Map.entry("activeLoans", activeLoans),
+                Map.entry("closedLoans", closedLoans),
+                Map.entry("overdueEmis", overdueEmis),
+                Map.entry("totalDisbursedAmount", loanRepository.sumTotalDisbursedPrincipal()),
+                Map.entry("totalOutstandingAmount", loanRepository.sumActiveOutstandingPrincipal()),
+                Map.entry("highRiskApplications", highRisk),
+                Map.entry("pendingKycReviews", pendingKyc),
+                Map.entry("riskPoolSummary", Map.of(
                         "LOW_RISK", lowRisk,
                         "MEDIUM_RISK", mediumRisk,
                         "HIGH_RISK", highRisk
-                )
+                ))
         );
     }
 

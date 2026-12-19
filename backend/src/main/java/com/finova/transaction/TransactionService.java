@@ -10,10 +10,16 @@ import com.finova.audit.AuditService;
 import com.finova.beneficiary.Beneficiary;
 import com.finova.beneficiary.BeneficiaryRepository;
 import com.finova.common.TokenUtils;
+import com.finova.emi.EmiSchedule;
+import com.finova.emi.EmiScheduleRepository;
+import com.finova.emi.dto.LoanResponse;
 import com.finova.exception.BadRequestException;
 import com.finova.exception.ConflictException;
 import com.finova.exception.ResourceNotFoundException;
 import com.finova.ledger.LedgerService;
+import com.finova.loan.Loan;
+import com.finova.loan.LoanRepository;
+import com.finova.loan.LoanStatus;
 import com.finova.notification.NotificationService;
 import com.finova.transaction.dto.DashboardSummaryResponse;
 import com.finova.transaction.dto.DepositWithdrawRequest;
@@ -57,6 +63,8 @@ public class TransactionService {
     private final NotificationService notificationService;
     private final AuditService auditService;
     private final TransactionFailureService failureService;
+    private final LoanRepository loanRepository;
+    private final EmiScheduleRepository emiScheduleRepository;
     private final BigDecimal maxDemoDepositAmount;
     private final BigDecimal maxDemoWithdrawalAmount;
 
@@ -68,6 +76,8 @@ public class TransactionService {
             NotificationService notificationService,
             AuditService auditService,
             TransactionFailureService failureService,
+            LoanRepository loanRepository,
+            EmiScheduleRepository emiScheduleRepository,
             @Value("${finova.banking.max-demo-deposit-amount:100000.00}") BigDecimal maxDemoDepositAmount,
             @Value("${finova.banking.max-demo-withdrawal-amount:100000.00}") BigDecimal maxDemoWithdrawalAmount
     ) {
@@ -78,6 +88,8 @@ public class TransactionService {
         this.notificationService = notificationService;
         this.auditService = auditService;
         this.failureService = failureService;
+        this.loanRepository = loanRepository;
+        this.emiScheduleRepository = emiScheduleRepository;
         this.maxDemoDepositAmount = maxDemoDepositAmount;
         this.maxDemoWithdrawalAmount = maxDemoWithdrawalAmount;
     }
@@ -474,6 +486,20 @@ public class TransactionService {
                 .map(t -> TransactionResponse.from(t, userId, false))
                 .toList();
 
+        List<LoanResponse> activeLoans = loanRepository.findByUserIdWithDetails(userId).stream()
+                .filter(l -> l.getStatus() == LoanStatus.ACTIVE)
+                .map(LoanResponse::from)
+                .toList();
+        BigDecimal outstandingLoanAmount = loanRepository.sumActiveOutstandingByUser(userId)
+                .setScale(2, RoundingMode.HALF_UP);
+        List<EmiSchedule> upcomingEmis = emiScheduleRepository.findNextUnpaidForUser(userId);
+        BigDecimal upcomingEmiAmount = upcomingEmis.isEmpty()
+                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : upcomingEmis.get(0).getEmiAmount().add(upcomingEmis.get(0).getPenaltyAmount())
+                        .subtract(upcomingEmis.get(0).getPaidAmount()).setScale(2, RoundingMode.HALF_UP);
+        LocalDate upcomingEmiDueDate = upcomingEmis.isEmpty() ? null : upcomingEmis.get(0).getDueDate();
+        long overdueEmiCount = emiScheduleRepository.countOverdueByUser(userId);
+
         return new DashboardSummaryResponse(
                 totalBalance,
                 savingsBalance,
@@ -483,6 +509,12 @@ public class TransactionService {
                 monthlyIncome.setScale(2, RoundingMode.HALF_UP),
                 monthlyExpense.setScale(2, RoundingMode.HALF_UP),
                 activeCount,
+                activeLoans.size(),
+                outstandingLoanAmount,
+                upcomingEmiAmount,
+                upcomingEmiDueDate,
+                overdueEmiCount,
+                activeLoans,
                 accounts.stream().map(BankAccountResponse::from).toList(),
                 recent,
                 monthlyChart,
