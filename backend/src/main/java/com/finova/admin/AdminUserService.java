@@ -1,5 +1,7 @@
 package com.finova.admin;
 
+import com.finova.account.AccountStatus;
+import com.finova.account.BankAccountRepository;
 import com.finova.audit.AuditLog;
 import com.finova.audit.AuditLogRepository;
 import com.finova.audit.AuditOutcome;
@@ -7,6 +9,7 @@ import com.finova.audit.AuditService;
 import com.finova.exception.BadRequestException;
 import com.finova.exception.ConflictException;
 import com.finova.exception.ResourceNotFoundException;
+import com.finova.transaction.TransactionRepository;
 import com.finova.user.Role;
 import com.finova.user.RoleName;
 import com.finova.user.RoleRepository;
@@ -28,6 +31,8 @@ public class AdminUserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final AuditLogRepository auditLogRepository;
+    private final BankAccountRepository bankAccountRepository;
+    private final TransactionRepository transactionRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
 
@@ -35,12 +40,16 @@ public class AdminUserService {
             UserRepository userRepository,
             RoleRepository roleRepository,
             AuditLogRepository auditLogRepository,
+            BankAccountRepository bankAccountRepository,
+            TransactionRepository transactionRepository,
             PasswordEncoder passwordEncoder,
             AuditService auditService
     ) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.auditLogRepository = auditLogRepository;
+        this.bankAccountRepository = bankAccountRepository;
+        this.transactionRepository = transactionRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditService = auditService;
     }
@@ -127,11 +136,20 @@ public class AdminUserService {
         long customers = userRepository.countByRoles_Name(RoleName.CUSTOMER);
         long officers = userRepository.countByRoles_Name(RoleName.LOAN_OFFICER);
         long admins = userRepository.countByRoles_Name(RoleName.ADMIN);
+        long totalAccounts = bankAccountRepository.count();
+        long activeAccounts = bankAccountRepository.countByStatus(AccountStatus.ACTIVE);
+        long frozenAccounts = bankAccountRepository.countByStatus(AccountStatus.FROZEN);
+
         return Map.of(
                 "totalUsers", totalUsers,
                 "totalCustomers", customers,
                 "totalLoanOfficers", officers,
-                "totalAdmins", admins
+                "totalAdmins", admins,
+                "totalBankAccounts", totalAccounts,
+                "activeBankAccounts", activeAccounts,
+                "frozenBankAccounts", frozenAccounts,
+                "totalSimulatedBalances", bankAccountRepository.sumCustomerBalances(),
+                "totalTransactionVolume", transactionRepository.sumCompletedVolume()
         );
     }
 

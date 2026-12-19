@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { Briefcase, Plus, ShieldCheck, UserCheck, Users, X } from 'lucide-react'
+import { ArrowLeftRight, Briefcase, Lock, Plus, ShieldCheck, UserCheck, Users, Wallet, X } from 'lucide-react'
 import DashboardLayout from '../components/DashboardLayout'
 import api, { extractErrorMessage } from '../lib/api'
 
@@ -83,6 +83,22 @@ export default function AdminDashboard() {
             { label: 'Customers', val: overview?.totalCustomers ?? 0, icon: UserCheck },
             { label: 'Loan Officers', val: overview?.totalLoanOfficers ?? 0, icon: Briefcase },
             { label: 'Administrators', val: overview?.totalAdmins ?? 0, icon: ShieldCheck },
+            { label: 'Bank Accounts', val: `${overview?.activeBankAccounts ?? 0} / ${overview?.totalBankAccounts ?? 0} active`, icon: Wallet },
+            { label: 'Frozen Accounts', val: overview?.frozenBankAccounts ?? 0, icon: Lock },
+            {
+              label: 'Simulated Balances',
+              val: new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
+                Number(overview?.totalSimulatedBalances || 0)
+              ),
+              icon: Wallet,
+            },
+            {
+              label: 'Transaction Volume',
+              val: new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(
+                Number(overview?.totalTransactionVolume || 0)
+              ),
+              icon: ArrowLeftRight,
+            },
           ].map((k) => {
             const Icon = k.icon
             return (
