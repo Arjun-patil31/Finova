@@ -1,16 +1,23 @@
 package com.finova.account;
 
+import com.finova.loan.LoanRepository;
+import com.finova.loan.LoanStatus;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
- * Checks whether a bank account or customer has active loans blocking closure.
- * Will query the loans module once Phase 3/4 loan origination is enabled.
+ * Checks whether a customer has ACTIVE loans blocking bank account closure.
  */
 @Service
 public class ActiveLoanCheckService {
 
+    private final LoanRepository loanRepository;
+
+    public ActiveLoanCheckService(LoanRepository loanRepository) {
+        this.loanRepository = loanRepository;
+    }
+
     public boolean hasActiveLoansForUser(UUID userId) {
-        return false;
+        return loanRepository.existsByUserIdAndStatus(userId, LoanStatus.ACTIVE);
     }
 }
