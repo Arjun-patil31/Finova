@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: finova-backend
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
   datasource:
     url: ${DB_URL}
     username: ${DB_USERNAME}
@@ -79,6 +83,11 @@ finova:
   banking:
     max-demo-deposit-amount: 100000.00
     max-demo-withdrawal-amount: 100000.00
+  risk:
+    low-risk-min-score: 75
+    medium-risk-min-score: 50
+    max-dti-for-eligibility: 0.55
+    baseline-new-customer-repayment-score: 6
 
 logging:
   level:
