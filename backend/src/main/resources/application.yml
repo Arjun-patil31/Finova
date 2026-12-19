@@ -88,6 +88,13 @@ finova:
     medium-risk-min-score: 50
     max-dti-for-eligibility: 0.55
     baseline-new-customer-repayment-score: 6
+  emi:
+    late-penalty-rate-percent: 2.00
+    min-late-penalty-amount: 250.00
+    early-closure-fee-percent: 0.00
+    due-window-days: 5
+    scheduler-enabled: ${EMI_SCHEDULER_ENABLED:true}
+    scheduler-cron: ${EMI_SCHEDULER_CRON:0 */5 * * * *}
 
 logging:
   level:
