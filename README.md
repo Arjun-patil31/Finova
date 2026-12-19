@@ -44,10 +44,16 @@ erDiagram
   users ||--o{ notifications : receives
   users ||--o{ bank_accounts : owns
   users ||--o{ beneficiaries : saves
+  users ||--o{ kyc_documents : submits
+  users ||--o{ loan_applications : applies
   bank_accounts ||--o| ledger_accounts : pairs_with
   bank_accounts ||--o{ transactions : source_or_dest
   transactions ||--o{ ledger_entries : records
   ledger_accounts ||--o{ ledger_entries : posts
+  loan_types ||--o{ loan_applications : governs
+  loan_applications ||--o{ loan_documents : attaches
+  loan_applications ||--|| risk_assessments : scored_by
+  loan_applications ||--o{ loan_application_status_history : tracks
 
   users {
     uuid id PK
@@ -138,9 +144,11 @@ Finova/
 │       │   ├── common/       # BaseEntity, ApiResponse, TokenUtils, PublicController
 │       │   ├── config/       # OpenApiConfig, DemoDataSeeder
 │       │   ├── exception/    # GlobalExceptionHandler & domain exceptions
+│       │   ├── kyc/          # KYC document upload, private storage, officer review
 │       │   ├── ledger/       # Immutable double-entry ledger entities & read APIs
-│       │   ├── loan/         # Loan Officer overview & loan modules
+│       │   ├── loan/         # Loan products, applications, documents, officer workflow
 │       │   ├── notification/ # In-app notifications & MailService adapters
+│       │   ├── risk/         # 100-point rule-based credit risk & eligibility engine
 │       │   ├── security/     # JWT, Spring Security, rate limiter, UserDetails
 │       │   ├── transaction/  # Deposits, withdrawals, ACID transfers, idempotency
 │       │   └── user/         # User entity, roles, profile service & endpoints
@@ -149,7 +157,8 @@ Finova/
 │       │   ├── application-prod.yml
 │       │   └── db/migration/
 │       │       ├── V1__init_auth_schema.sql
-│       │       └── V2__init_banking_ledger_schema.sql
+│       │       ├── V2__init_banking_ledger_schema.sql
+│       │       └── V3__init_kyc_loans_risk_schema.sql
 │       └── test/java/com/finova/
 └── frontend/
     ├── package.json
@@ -267,7 +276,7 @@ npm run build
 
 ---
 
-## API Endpoints (Phases 1 & 2)
+## API Endpoints (Phases 1–3)
 
 ### Phase 1 — Auth, Users, Notifications & Admin
 - `POST /api/auth/register`, `/login`, `/refresh`, `/logout`, `/change-password`, `/forgot-password`, `/reset-password`, `/verify-email`
@@ -284,12 +293,19 @@ npm run build
 - `POST /api/beneficiaries`, `GET /api/beneficiaries`, `GET /api/beneficiaries/recent`, `DELETE /api/beneficiaries/{id}`
 - `GET /api/admin/accounts`, `POST /api/admin/accounts/{id}/freeze`, `POST /api/admin/accounts/{id}/unfreeze`, `POST /api/admin/accounts/{id}/close`, `GET /api/admin/transactions`
 
+### Phase 3 — KYC Verification, Loan Products, Applications & Credit Risk
+- `POST /api/kyc/documents`, `GET /api/kyc/documents/me`, `GET /api/kyc/documents/{id}/file`
+- `GET /api/officer/kyc`, `POST /api/officer/kyc/{id}/verify`, `POST /api/officer/kyc/{id}/reject`
+- `GET /api/public/loan-products`, `GET /api/loans/products`, `POST /api/loans/eligibility-check`
+- `POST /api/loans/applications`, `GET /api/loans/applications/me`, `GET /api/loans/applications/{id}`, `POST /api/loans/applications/{id}/documents`, `GET /api/loans/documents/{id}/file`, `POST /api/loans/applications/{id}/cancel`
+- `GET /api/officer/overview`, `GET /api/officer/applications`, `GET /api/officer/applications/{id}`, `POST /api/officer/applications/{id}/verify`, `/request-documents`, `/recalculate-risk`, `/approve`, `/reject`
+- `GET /api/admin/loan-products`, `POST /api/admin/loan-products`, `PUT /api/admin/loan-products/{id}`, `PATCH /api/admin/loan-products/{id}/status`, `GET /api/admin/applications`
+
 ---
 
 ## Known Limitations & Roadmap
 
-Phases 1 & 2 deliver authentication, RBAC, bank accounts, beneficiaries, ACID row-locked transfers, and the double-entry ledger. Upcoming phases implement:
-- **Phase 3:** KYC document upload/verification, loan products, loan applications, 100-point credit risk engine.
-- **Phase 4:** Loan approval/disbursement, full backend EMI engine, amortization, auto-debit & overdue scheduler.
+Phases 1–3 deliver authentication, RBAC, bank accounts, beneficiaries, ACID transfers, double-entry ledger, KYC verification, loan products, loan applications, credit risk scoring, and officer underwriting. Upcoming phases implement:
+- **Phase 4:** Atomic loan disbursement, backend EMI amortization engine, manual/auto-debit EMI repayments, overdue scheduler, and early loan closure.
 - **Phase 5:** OpenPDF statements/receipts/letters, analytics, fraud alerts, full audit coverage.
 - **Phase 6–7:** Savings goals, fixed deposits, support tickets, Dockerfiles, and Render deployment configuration.
