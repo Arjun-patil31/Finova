@@ -9,8 +9,14 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import VerifyEmailPage from './pages/VerifyEmailPage'
 import CustomerDashboard from './pages/CustomerDashboard'
+import AccountsPage from './pages/AccountsPage'
+import TransactionsPage from './pages/TransactionsPage'
+import TransferPage from './pages/TransferPage'
+import BeneficiariesPage from './pages/BeneficiariesPage'
 import LoanOfficerDashboard from './pages/LoanOfficerDashboard'
 import AdminDashboard from './pages/AdminDashboard'
+import AdminAccountsPage from './pages/AdminAccountsPage'
+import AdminTransactionsPage from './pages/AdminTransactionsPage'
 import SettingsPage from './pages/SettingsPage'
 import NotificationsPage from './pages/NotificationsPage'
 import EmiCalculatorPage from './pages/EmiCalculatorPage'
@@ -70,11 +76,7 @@ export default function App() {
             path="/dashboard/accounts"
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER']}>
-                <ModulePlaceholderPage
-                  title="My Bank Accounts"
-                  phase="Phase 2 — Core Banking"
-                  description="Savings and Current account opening, simulated IFSC generation, and demo deposits/withdrawals are slated for Phase 2."
-                />
+                <AccountsPage />
               </ProtectedRoute>
             }
           />
@@ -82,11 +84,7 @@ export default function App() {
             path="/dashboard/transactions"
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER']}>
-                <ModulePlaceholderPage
-                  title="Transaction History"
-                  phase="Phase 2 — Core Banking"
-                  description="Double-entry ledger transactions, filtering, pagination, and OpenPDF transaction receipts are slated for Phase 2."
-                />
+                <TransactionsPage />
               </ProtectedRoute>
             }
           />
@@ -94,11 +92,7 @@ export default function App() {
             path="/dashboard/transfer"
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER']}>
-                <ModulePlaceholderPage
-                  title="Transfer Money"
-                  phase="Phase 2 — Core Banking"
-                  description="ACID row-locked account transfers with idempotency keys and daily transfer limit checks are slated for Phase 2."
-                />
+                <TransferPage />
               </ProtectedRoute>
             }
           />
@@ -106,11 +100,7 @@ export default function App() {
             path="/dashboard/beneficiaries"
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER']}>
-                <ModulePlaceholderPage
-                  title="Beneficiaries"
-                  phase="Phase 2 — Core Banking"
-                  description="Saved recipients, account validation, and quick transfers are slated for Phase 2."
-                />
+                <BeneficiariesPage />
               </ProtectedRoute>
             }
           />
@@ -227,6 +217,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
                 <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/accounts"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <AdminAccountsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/transactions"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <AdminTransactionsPage />
               </ProtectedRoute>
             }
           />
