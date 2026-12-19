@@ -1,0 +1,12 @@
+spring:
+  jpa:
+    show-sql: false
+
+finova:
+  demo:
+    seed-enabled: false
+
+server:
+  error:
+    include-message: never
+    include-stacktrace: never

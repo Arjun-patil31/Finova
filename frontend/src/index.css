@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200;
+  }
+}
+
+.hero-fluted {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.028) 0px,
+      rgba(255, 255, 255, 0.028) 1px,
+      rgba(0, 0, 0, 0.16) 44px,
+      rgba(16, 185, 129, 0.04) 88px
+    ),
+    radial-gradient(circle at 50% 15%, rgba(16, 185, 129, 0.28) 0%, rgba(10, 22, 40, 0.96) 58%, #060d19 100%);
+}
