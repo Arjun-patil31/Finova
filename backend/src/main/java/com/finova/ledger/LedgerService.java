@@ -83,6 +83,91 @@ public class LedgerService {
         postBalancedEntries(transactionId, sourceLedgerId, destLedgerId, amount, sourceAccount.getCurrency(), description);
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordLoanDisbursement(
+            UUID transactionId,
+            BankAccount disbursementAccount,
+            BigDecimal principalAmount,
+            String description
+    ) {
+        UUID loanPoolId = ledgerAccountRepository.findIdByLedgerCode(SYS_LOAN_DISBURSEMENT)
+                .orElseThrow(() -> new IllegalStateException("System loan disbursement ledger account missing"));
+        UUID customerLedgerId = ledgerAccountRepository.findIdByBankAccountId(disbursementAccount.getId())
+                .orElseThrow(() -> new IllegalStateException("Customer ledger account missing"));
+
+        postBalancedEntries(transactionId, loanPoolId, customerLedgerId, principalAmount, disbursementAccount.getCurrency(), description);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordEmiRepayment(
+            UUID transactionId,
+            BankAccount repaymentAccount,
+            BigDecimal principalPaid,
+            BigDecimal interestAndPenaltyPaid,
+            String description
+    ) {
+        BigDecimal normalizedPrincipal = principalPaid != null
+                ? principalPaid.setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal normalizedRevenue = interestAndPenaltyPaid != null
+                ? interestAndPenaltyPaid.setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal total = normalizedPrincipal.add(normalizedRevenue);
+
+        if (total.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BadRequestException("EMI ledger repayment amount must be positive.");
+        }
+
+        UUID customerLedgerId = ledgerAccountRepository.findIdByBankAccountId(repaymentAccount.getId())
+                .orElseThrow(() -> new IllegalStateException("Customer ledger account missing"));
+        UUID loanPoolId = ledgerAccountRepository.findIdByLedgerCode(SYS_LOAN_DISBURSEMENT)
+                .orElseThrow(() -> new IllegalStateException("System loan disbursement ledger account missing"));
+        UUID interestRevenueId = ledgerAccountRepository.findIdByLedgerCode(SYS_INTEREST_INCOME)
+                .orElseThrow(() -> new IllegalStateException("System interest income ledger account missing"));
+
+        List<UUID> distinctIds = java.util.stream.Stream.of(customerLedgerId, loanPoolId, interestRevenueId)
+                .distinct()
+                .sorted()
+                .toList();
+
+        java.util.Map<UUID, LedgerAccount> locked = new java.util.HashMap<>();
+        for (UUID id : distinctIds) {
+            LedgerAccount acc = ledgerAccountRepository.findByIdForUpdate(id)
+                    .orElseThrow(() -> new IllegalStateException("Ledger account not found: " + id));
+            locked.put(id, acc);
+        }
+
+        LedgerAccount customerLedger = locked.get(customerLedgerId);
+        LedgerAccount loanPool = locked.get(loanPoolId);
+        LedgerAccount interestLedger = locked.get(interestRevenueId);
+
+        List<LedgerEntry> entries = new java.util.ArrayList<>();
+        customerLedger.setBalance(customerLedger.getBalance().subtract(total));
+        entries.add(new LedgerEntry(
+                transactionId, customerLedger, LedgerEntryType.DEBIT, total,
+                repaymentAccount.getCurrency(), customerLedger.getBalance(), description
+        ));
+
+        if (normalizedPrincipal.compareTo(BigDecimal.ZERO) > 0) {
+            loanPool.setBalance(loanPool.getBalance().add(normalizedPrincipal));
+            entries.add(new LedgerEntry(
+                    transactionId, loanPool, LedgerEntryType.CREDIT, normalizedPrincipal,
+                    repaymentAccount.getCurrency(), loanPool.getBalance(), description + " [Principal]"
+            ));
+        }
+
+        if (normalizedRevenue.compareTo(BigDecimal.ZERO) > 0) {
+            interestLedger.setBalance(interestLedger.getBalance().add(normalizedRevenue));
+            entries.add(new LedgerEntry(
+                    transactionId, interestLedger, LedgerEntryType.CREDIT, normalizedRevenue,
+                    repaymentAccount.getCurrency(), interestLedger.getBalance(), description + " [Interest/Penalty]"
+            ));
+        }
+
+        ledgerAccountRepository.saveAll(locked.values());
+        ledgerEntryRepository.saveAll(entries);
+    }
+
     private void postBalancedEntries(
             UUID transactionId,
             UUID debitLedgerAccountId,
