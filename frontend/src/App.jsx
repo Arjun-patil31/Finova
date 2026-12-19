@@ -13,10 +13,17 @@ import AccountsPage from './pages/AccountsPage'
 import TransactionsPage from './pages/TransactionsPage'
 import TransferPage from './pages/TransferPage'
 import BeneficiariesPage from './pages/BeneficiariesPage'
+import KycVerificationPage from './pages/KycVerificationPage'
+import LoansPage from './pages/LoansPage'
 import LoanOfficerDashboard from './pages/LoanOfficerDashboard'
+import OfficerApplicationsPage from './pages/OfficerApplicationsPage'
+import OfficerKycPage from './pages/OfficerKycPage'
+import OfficerRiskPage from './pages/OfficerRiskPage'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminAccountsPage from './pages/AdminAccountsPage'
 import AdminTransactionsPage from './pages/AdminTransactionsPage'
+import AdminLoanProductsPage from './pages/AdminLoanProductsPage'
+import AdminApplicationsPage from './pages/AdminApplicationsPage'
 import SettingsPage from './pages/SettingsPage'
 import NotificationsPage from './pages/NotificationsPage'
 import EmiCalculatorPage from './pages/EmiCalculatorPage'
@@ -108,11 +115,7 @@ export default function App() {
             path="/dashboard/loans"
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER']}>
-                <ModulePlaceholderPage
-                  title="Loans & Applications"
-                  phase="Phase 3 & 4 — Loan Management"
-                  description="Loan product browsing, eligibility assessment, and application tracking are slated for Phases 3 & 4."
-                />
+                <LoansPage />
               </ProtectedRoute>
             }
           />
@@ -144,11 +147,7 @@ export default function App() {
             path="/dashboard/kyc"
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER']}>
-                <ModulePlaceholderPage
-                  title="KYC Verification"
-                  phase="Phase 3 — KYC & Underwriting"
-                  description="Fictional verification document uploads (PDF/JPG/PNG) and officer review status are slated for Phase 3."
-                />
+                <KycVerificationPage />
               </ProtectedRoute>
             }
           />
@@ -171,6 +170,30 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['LOAN_OFFICER', 'ADMIN']}>
                 <LoanOfficerDashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/officer/applications"
+            element={
+              <ProtectedRoute allowedRoles={['LOAN_OFFICER', 'ADMIN']}>
+                <OfficerApplicationsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/officer/kyc"
+            element={
+              <ProtectedRoute allowedRoles={['LOAN_OFFICER', 'ADMIN']}>
+                <OfficerKycPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/officer/risk"
+            element={
+              <ProtectedRoute allowedRoles={['LOAN_OFFICER', 'ADMIN']}>
+                <OfficerRiskPage />
               </ProtectedRoute>
             }
           />
@@ -233,6 +256,22 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
                 <AdminTransactionsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/loan-products"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <AdminLoanProductsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/applications"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <AdminApplicationsPage />
               </ProtectedRoute>
             }
           />
