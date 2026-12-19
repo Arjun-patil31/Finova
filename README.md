@@ -31,7 +31,7 @@ flowchart LR
 
 ---
 
-## Database ER Diagram (Phase 1 Core Auth & Governance)
+## Database ER Diagram (Phases 1 & 2)
 
 ```mermaid
 erDiagram
@@ -42,6 +42,12 @@ erDiagram
   users ||--o{ email_verification_tokens : verifies
   users ||--o{ audit_logs : actor
   users ||--o{ notifications : receives
+  users ||--o{ bank_accounts : owns
+  users ||--o{ beneficiaries : saves
+  bank_accounts ||--o| ledger_accounts : pairs_with
+  bank_accounts ||--o{ transactions : source_or_dest
+  transactions ||--o{ ledger_entries : records
+  ledger_accounts ||--o{ ledger_entries : posts
 
   users {
     uuid id PK
@@ -57,12 +63,53 @@ erDiagram
     bigint id PK
     varchar name UK
   }
-  refresh_tokens {
+  bank_accounts {
     uuid id PK
     uuid user_id FK
-    varchar token_hash UK
-    boolean revoked
-    timestamptz expires_at
+    varchar account_number UK
+    varchar ifsc_code
+    varchar account_type
+    varchar status
+    numeric balance
+    varchar currency
+    numeric daily_transfer_limit
+  }
+  ledger_accounts {
+    uuid id PK
+    uuid bank_account_id FK
+    varchar ledger_code UK
+    varchar ledger_type
+    varchar currency
+    numeric balance
+  }
+  beneficiaries {
+    uuid id PK
+    uuid owner_user_id FK
+    varchar beneficiary_name
+    varchar account_number
+    varchar ifsc_code
+  }
+  transactions {
+    uuid id PK
+    varchar reference_number UK
+    varchar idempotency_key
+    varchar idempotency_payload_hash
+    uuid source_account_id FK
+    uuid destination_account_id FK
+    varchar transaction_type
+    varchar status
+    numeric amount
+    varchar currency
+    timestamptz completed_at
+  }
+  ledger_entries {
+    uuid id PK
+    uuid transaction_id FK
+    uuid ledger_account_id FK
+    varchar entry_type
+    numeric amount
+    varchar currency
+    numeric balance_after
   }
 ```
 
@@ -83,20 +130,26 @@ Finova/
 │   ├── pom.xml
 │   └── src/
 │       ├── main/java/com/finova/
-│       │   ├── admin/        # Admin user/staff management & overview APIs
+│       │   ├── account/      # Bank accounts, IFSC/number generation, limits, status
+│       │   ├── admin/        # Admin user/staff, account freeze/unfreeze, overview APIs
 │       │   ├── audit/        # Security & action audit logging
 │       │   ├── auth/         # Register, login, refresh rotation, logout, password reset
+│       │   ├── beneficiary/  # Beneficiary validation, saved & recent recipients
 │       │   ├── common/       # BaseEntity, ApiResponse, TokenUtils, PublicController
 │       │   ├── config/       # OpenApiConfig, DemoDataSeeder
 │       │   ├── exception/    # GlobalExceptionHandler & domain exceptions
+│       │   ├── ledger/       # Immutable double-entry ledger entities & read APIs
 │       │   ├── loan/         # Loan Officer overview & loan modules
 │       │   ├── notification/ # In-app notifications & MailService adapters
 │       │   ├── security/     # JWT, Spring Security, rate limiter, UserDetails
+│       │   ├── transaction/  # Deposits, withdrawals, ACID transfers, idempotency
 │       │   └── user/         # User entity, roles, profile service & endpoints
 │       ├── main/resources/
 │       │   ├── application.yml
 │       │   ├── application-prod.yml
-│       │   └── db/migration/V1__init_auth_schema.sql
+│       │   └── db/migration/
+│       │       ├── V1__init_auth_schema.sql
+│       │       └── V2__init_banking_ledger_schema.sql
 │       └── test/java/com/finova/
 └── frontend/
     ├── package.json
@@ -194,6 +247,7 @@ When `DEMO_SEED_ENABLED=true`, `DemoDataSeeder` creates:
 | **LOAN_OFFICER** | `officer2@finova.local` | `FinovaOfficer@2026!` |
 | **CUSTOMER** | `aarav.sharma@finova.local` | `FinovaUser@2026!` |
 | **CUSTOMER** | `priya.nair@finova.local` | `FinovaUser@2026!` |
+| **CUSTOMER** | `kabir.verma@finova.local` | `FinovaUser@2026!` |
 
 > **Warning:** Demo seeding is disabled in `application-prod.yml` and must remain disabled in public deployments.
 
@@ -213,26 +267,28 @@ npm run build
 
 ---
 
-## Phase 1 API Endpoints
+## API Endpoints (Phases 1 & 2)
 
-- `POST /api/auth/register` — Public customer registration (`CUSTOMER` role only)
-- `POST /api/auth/login` — JWT access & refresh token issuance (with rate limiting & account lock)
-- `POST /api/auth/refresh` — Refresh token rotation
-- `POST /api/auth/logout` — Refresh token revocation & audit log
-- `POST /api/auth/change-password` — Authenticated password update
-- `POST /api/auth/forgot-password` / `POST /api/auth/reset-password`
-- `POST /api/auth/verify-email`
-- `GET /api/users/me`, `PUT /api/users/me` — Current user profile & preferences
-- `GET /api/notifications`, `GET /api/notifications/unread-count`, `PATCH /api/notifications/{id}/read`, `PATCH /api/notifications/read-all`
-- `GET /api/officer/overview` — Loan Officer / Admin access
-- `GET /api/admin/overview`, `GET /api/admin/users`, `POST /api/admin/staff`, `PATCH /api/admin/users/{id}/status`, `GET /api/admin/audit-logs` — Admin access
+### Phase 1 — Auth, Users, Notifications & Admin
+- `POST /api/auth/register`, `/login`, `/refresh`, `/logout`, `/change-password`, `/forgot-password`, `/reset-password`, `/verify-email`
+- `GET /api/users/me`, `PUT /api/users/me`
+- `GET /api/notifications`, `/unread-count`, `PATCH /api/notifications/{id}/read`, `/read-all`
+- `GET /api/officer/overview`
+- `GET /api/admin/overview`, `/users`, `POST /api/admin/staff`, `PATCH /api/admin/users/{id}/status`, `GET /api/admin/audit-logs`
+
+### Phase 2 — Bank Accounts, Transactions, Ledger & Beneficiaries
+- `POST /api/accounts`, `GET /api/accounts/me`, `GET /api/accounts/{id}`, `POST /api/accounts/{id}/deposit`, `POST /api/accounts/{id}/withdraw`, `GET /api/accounts/lookup`, `PATCH /api/accounts/{id}/limit`, `POST /api/accounts/{id}/activate`, `POST /api/accounts/{id}/close`
+- `POST /api/transactions/transfer`, `GET /api/transactions/me`, `GET /api/transactions/{id}` (supports `Idempotency-Key` with payload-mismatch rejection)
+- `GET /api/dashboard/customer`, `GET /api/dashboard/customer/analytics`
+- `GET /api/ledger/accounts/{accountId}`, `GET /api/ledger/transactions/{transactionId}` (read-only double-entry ledger)
+- `POST /api/beneficiaries`, `GET /api/beneficiaries`, `GET /api/beneficiaries/recent`, `DELETE /api/beneficiaries/{id}`
+- `GET /api/admin/accounts`, `POST /api/admin/accounts/{id}/freeze`, `POST /api/admin/accounts/{id}/unfreeze`, `POST /api/admin/accounts/{id}/close`, `GET /api/admin/transactions`
 
 ---
 
 ## Known Limitations & Roadmap
 
-Phase 1 delivers the foundational architecture, authentication, RBAC, PostgreSQL/Flyway setup, and frontend portals. Upcoming phases implement:
-- **Phase 2:** Bank accounts (`SAVINGS`/`CURRENT`), beneficiaries, ACID row-locked transfers, double-entry ledger.
+Phases 1 & 2 deliver authentication, RBAC, bank accounts, beneficiaries, ACID row-locked transfers, and the double-entry ledger. Upcoming phases implement:
 - **Phase 3:** KYC document upload/verification, loan products, loan applications, 100-point credit risk engine.
 - **Phase 4:** Loan approval/disbursement, full backend EMI engine, amortization, auto-debit & overdue scheduler.
 - **Phase 5:** OpenPDF statements/receipts/letters, analytics, fraud alerts, full audit coverage.
