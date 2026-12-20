@@ -16,25 +16,28 @@
 - Flyway `V3__init_kyc_loans_risk_schema.sql`: `kyc_documents`, `loan_types` (seeded with Personal, Home, Vehicle, Education, Business loans), `loan_applications`, `loan_documents`, `risk_assessments`, `loan_application_status_history`.
 - Secure private KYC upload/review (`com.finova.kyc`), 100-point pure-Java rule-based demonstration credit risk engine (`com.finova.risk`), and Loan Origination & Underwriting workflows (`com.finova.loan`).
 
-### Phase 4 — Loan Disbursement, Active Loans, EMI Engine & Repayments (Complete & Verified)
+### Phase 4 — Loan Disbursement, Active Loans, EMI Engine & Repayments
 - Flyway `V4__init_loans_emi_repayments_schema.sql`: `loans`, `emi_schedules`, `loan_payments`.
-- **EMI Calculation & Amortization Engine (`EmiCalculatorUtils`, `com.finova.emi`):** `BigDecimal` fixed-rate reducing-balance and 0%-interest EMI calculation with final-installment rounding adjustment ensuring exact `0.00` closing principal, exposed via `/api/emi/calculate`.
-- **Atomic Loan Disbursement (`LoanDisbursementService`):** Transitions `APPROVED -> DISBURSED -> ACTIVE`, prevents duplicate disbursement, atomically credits the borrower's active bank account, creates `LOAN_DISBURSEMENT` transaction + double-entry ledger entries (`SYS_LOAN_DISBURSEMENT`), generates `emi_schedules`, and wires `ActiveLoanCheckService` to block closing accounts with `ACTIVE` loans.
-- **Repayments, Auto-Debit, Overdue Scheduler & Early Closure (`LoanRepaymentService`, `LoanRepaymentCoordinator`, `EmiSchedulerService`, `EmiSweepProcessor`):** Idempotent, row-locked EMI payments (`DEBIT` customer liability, `CREDIT` loan pool & interest income), automatic EMI deduction consent, Spring Scheduler due reminders / overdue penalties (`2%` min ₹250 configurable), and early closure quote + settlement (`EARLY_CLOSURE`).
-- **Phase 4 UI:** [RepaymentsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/RepaymentsPage.jsx), [OfficerRepaymentsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/OfficerRepaymentsPage.jsx), updated [OfficerApplicationsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/OfficerApplicationsPage.jsx), [EmiCalculatorWidget.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/components/EmiCalculatorWidget.jsx), [CustomerDashboard.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/CustomerDashboard.jsx), [LoanOfficerDashboard.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/LoanOfficerDashboard.jsx), [AdminDashboard.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/AdminDashboard.jsx), and [App.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/App.jsx).
+- `BigDecimal` fixed-rate reducing-balance & 0% EMI amortization (`EmiCalculatorUtils`, `com.finova.emi`), atomic loan disbursement (`LoanDisbursementService`), `ActiveLoanCheckService` closure guard, idempotent repayments, auto-debit consent, `@Scheduled` overdue penalty sweeps, and early loan closure.
 
-## Pending Modules (Phases 5–7)
+### Phase 5 & Phase 6 — Reports, Fraud Detection, Audit AOP, Support & Personal Finance (Complete & Verified)
+- Flyway `V5__init_fraud_support_goals_fd_schema.sql`: `fraud_alerts`, `support_tickets`, `savings_goals`, `fixed_deposits`, `virtual_cards`.
+- **OpenPDF Report Suite & CSV Export (`com.finova.report`):** Account statements, date-range transaction statements, CSV export, transaction receipts, loan approval letters, EMI schedules, repayment statements, closure certificates, risk assessment reports, and admin summary reports with page numbers and simulation disclaimers.
+- **Rule-Based Fraud Detection (`com.finova.fraud`):** Configurable alerts for large transfers (`>= ₹75,000`), rapid outgoing transactions, daily limit breaches, repeated failed transfers, and repeated failed logins, plus Admin resolution distinguishing suspicious activity from confirmed fraud.
+- **Spring AOP Auditing (`AuditAspect`, `@AuditedAction`):** Sanitized aspect-based audit recording and searchable/filterable `/api/admin/audit-logs`.
+- **Support Tickets, FAQ Assistant, Savings Goals, Fixed Deposits & Virtual Cards (`com.finova.support`, `com.finova.savings`):** Full customer/admin ticket lifecycle, safe non-data-access FAQ assistant, ledger-backed savings goals & quarterly-compounded FD simulator, and virtual debit card channel controls.
+- **Phase 5 & 6 UI:** [StatementsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/StatementsPage.jsx), [SupportPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/SupportPage.jsx), [GoalsAndDepositsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/GoalsAndDepositsPage.jsx), [OfficerReportsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/OfficerReportsPage.jsx), [AdminFraudPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/AdminFraudPage.jsx), [AdminReportsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/AdminReportsPage.jsx), [AdminSupportPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/AdminSupportPage.jsx), plus PDF/CSV actions in [TransactionsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/TransactionsPage.jsx) and [AdminDashboard.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/AdminDashboard.jsx).
 
-- **Phase 5:** OpenPDF statements/receipts/letters, fraud detection alerts, full Spring AOP audit coverage, advanced analytics.
-- **Phase 6:** Savings goals, fixed deposits, support tickets, CSV export, optional FAQ assistant.
-- **Phase 7:** Backend & frontend Dockerfiles, production Render deployment config, end-to-end QA.
+## Pending Modules (Phase 7)
 
-## Test & Verification Results (Phase 4)
+- **Phase 7:** Backend Dockerfile, Frontend Dockerfile, full multi-container `docker-compose.yml`, Render deployment configuration, and final end-to-end verification.
 
-- **Backend Full Test Suite (`.\mvnw.cmd test -o` against PostgreSQL 17):** `20` tests run (`AuthServiceUnitTest`, `BankingAccountUnitTest`, `CreditRiskEngineUnitTest`, `EmiCalculationUnitTest`, `AuthSecurityIntegrationTest`, `BankingTransactionIntegrationTest`, `KycAndLoanIntegrationTest`, `LoanDisbursementAndRepaymentIntegrationTest`, `FinovaApplicationTests`), `0` failures, `0` errors, `0` skipped (`BUILD SUCCESS`).
-- **Frontend Production Build (`npm run build`):** `vite build` succeeded (`2515` modules transformed, emitted `dist/index.html`, `dist/assets/index-DkM1BnGP.css`, `dist/assets/index-BA8QFa7b.js`).
+## Test & Verification Results (Phase 5 & 6)
+
+- **Backend Full Test Suite (`.\mvnw.cmd test -o` against PostgreSQL 17):** `21` tests run (`AuthServiceUnitTest`, `BankingAccountUnitTest`, `CreditRiskEngineUnitTest`, `EmiCalculationUnitTest`, `AuthSecurityIntegrationTest`, `BankingTransactionIntegrationTest`, `KycAndLoanIntegrationTest`, `LoanDisbursementAndRepaymentIntegrationTest`, `ReportsFraudSupportAndSavingsIntegrationTest`, `FinovaApplicationTests`), `0` failures, `0` errors, `0` skipped (`BUILD SUCCESS`).
+- **Frontend Production Build (`npm run build`):** `vite build` succeeded (`2522` modules transformed, emitted `dist/index.html`, `dist/assets/index-BnVrT5TK.css`, `dist/assets/index-DH8322jZ.js`).
 
 ## Next Development Steps
 
-1. Review & push Phase 4 commits to `origin/main` upon approval.
-2. Proceed to Phase 5: OpenPDF Reports, Fraud Detection Engine, Audit AOP & Advanced Analytics.
+1. Review & push Phase 5 & 6 commits to `origin/main` upon approval.
+2. Proceed to Phase 7: Dockerfiles, Render deployment configuration, and final end-to-end QA.

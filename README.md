@@ -31,7 +31,7 @@ flowchart LR
 
 ---
 
-## Database ER Diagram (Phases 1–4)
+## Database ER Diagram (Phases 1–6)
 
 ```mermaid
 erDiagram
@@ -48,7 +48,13 @@ erDiagram
   users ||--o{ loan_applications : applies
   users ||--o{ loans : borrows
   users ||--o{ loan_payments : pays
+  users ||--o{ fraud_alerts : flagged_in
+  users ||--o{ support_tickets : submits
+  users ||--o{ savings_goals : tracks
+  users ||--o{ fixed_deposits : books
+  users ||--o{ virtual_cards : controls
   bank_accounts ||--o| ledger_accounts : pairs_with
+  bank_accounts ||--o| virtual_cards : secures
   bank_accounts ||--o{ transactions : source_or_dest
   transactions ||--o{ ledger_entries : records
   ledger_accounts ||--o{ ledger_entries : posts
@@ -61,6 +67,7 @@ erDiagram
   loans ||--o{ loan_payments : records
   emi_schedules ||--o{ loan_payments : settles
   transactions ||--o{ loan_payments : backs
+  transactions ||--o{ fraud_alerts : triggers
 
   users {
     uuid id PK
@@ -152,12 +159,16 @@ Finova/
 │       │   ├── config/       # OpenApiConfig, DemoDataSeeder
 │       │   ├── emi/          # EMI calculator, amortization schedules, repayments, scheduler
 │       │   ├── exception/    # GlobalExceptionHandler & domain exceptions
+│       │   ├── fraud/        # Rule-based suspicious transaction & login alert detection
 │       │   ├── kyc/          # KYC document upload, private storage, officer review
 │       │   ├── ledger/       # Immutable double-entry ledger entities & read APIs
 │       │   ├── loan/         # Loan products, applications, documents, officer workflow
 │       │   ├── notification/ # In-app notifications & MailService adapters
+│       │   ├── report/       # OpenPDF statements, receipts, letters, certificates & CSV export
 │       │   ├── risk/         # 100-point rule-based credit risk & eligibility engine
+│       │   ├── savings/      # Savings goals, simulated fixed deposits & virtual card controls
 │       │   ├── security/     # JWT, Spring Security, rate limiter, UserDetails
+│       │   ├── support/      # Customer support tickets & rule-based FAQ assistant
 │       │   ├── transaction/  # Deposits, withdrawals, ACID transfers, idempotency
 │       │   └── user/         # User entity, roles, profile service & endpoints
 │       ├── main/resources/
@@ -167,7 +178,8 @@ Finova/
 │       │       ├── V1__init_auth_schema.sql
 │       │       ├── V2__init_banking_ledger_schema.sql
 │       │       ├── V3__init_kyc_loans_risk_schema.sql
-│       │       └── V4__init_loans_emi_repayments_schema.sql
+│       │       ├── V4__init_loans_emi_repayments_schema.sql
+│       │       └── V5__init_fraud_support_goals_fd_schema.sql
 │       └── test/java/com/finova/
 └── frontend/
     ├── package.json
@@ -285,7 +297,7 @@ npm run build
 
 ---
 
-## API Endpoints (Phases 1–4)
+## API Endpoints (Phases 1–6)
 
 ### Phase 1 — Auth, Users, Notifications & Admin
 - `POST /api/auth/register`, `/login`, `/refresh`, `/logout`, `/change-password`, `/forgot-password`, `/reset-password`, `/verify-email`
@@ -318,10 +330,17 @@ npm run build
 - `GET /api/emi/loans/{loanId}/early-closure-quote`, `POST /api/emi/loans/{loanId}/early-close`
 - `POST /api/officer/applications/{id}/disburse`, `GET /api/officer/loans`, `GET /api/officer/loans/{id}/schedule`, `GET /api/officer/overdue-emis`, `POST /api/officer/emi/run-sweep`
 
+### Phase 5 & 6 — OpenPDF Reports, CSV Export, Fraud Alerts, Support, Goals, FDs & Virtual Cards
+- `GET /api/reports/accounts/{id}/statement`, `/transactions/statement`, `/transactions/csv`, `/transactions/{id}/receipt`, `/loans/applications/{id}/approval-letter`, `/loans/applications/{id}/risk-assessment`, `/loans/{id}/schedule`, `/loans/{id}/repayment-statement`, `/loans/{id}/closure-certificate`, `/admin/summary`
+- `GET /api/fraud/alerts`, `PATCH /api/fraud/alerts/{id}/resolve`
+- `POST /api/support/tickets`, `GET /api/support/tickets/me`, `POST /api/support/faq`, `GET /api/admin/support/tickets`, `PATCH /api/admin/support/tickets/{id}`
+- `POST /api/goals`, `GET /api/goals/me`, `POST /api/goals/{id}/contribute`, `POST /api/goals/{id}/redeem`
+- `POST /api/fixed-deposits`, `GET /api/fixed-deposits/me`, `POST /api/fixed-deposits/{id}/liquidate`
+- `POST /api/cards/issue`, `GET /api/cards/me`, `PATCH /api/cards/{id}/controls`
+
 ---
 
 ## Known Limitations & Roadmap
 
-Phases 1–4 deliver authentication, RBAC, bank accounts, beneficiaries, ACID transfers, double-entry ledger, KYC verification, loan products, loan applications, credit risk scoring, officer underwriting, atomic loan disbursement, BigDecimal EMI amortization, manual & auto-debit EMI repayments, overdue penalty sweeps, and early loan closure. Upcoming phases implement:
-- **Phase 5:** OpenPDF statements/receipts/letters, analytics, fraud alerts, full audit coverage.
-- **Phase 6–7:** Savings goals, fixed deposits, support tickets, Dockerfiles, and Render deployment configuration.
+Phases 1–6 deliver the full simulated digital banking, double-entry ledger, KYC, loan origination, credit risk, EMI repayment, OpenPDF reporting, fraud monitoring, Spring AOP auditing, support, savings goals, fixed deposits, and virtual card controls platform. Final phase remaining:
+- **Phase 7:** Backend & frontend Dockerfiles, full `docker-compose.yml` app stack, Render deployment verification, and final end-to-end QA.
