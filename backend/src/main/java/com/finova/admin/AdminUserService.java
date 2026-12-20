@@ -11,10 +11,14 @@ import com.finova.emi.EmiStatus;
 import com.finova.exception.BadRequestException;
 import com.finova.exception.ConflictException;
 import com.finova.exception.ResourceNotFoundException;
+import com.finova.fraud.FraudAlertRepository;
+import com.finova.fraud.FraudAlertStatus;
 import com.finova.loan.LoanApplicationRepository;
 import com.finova.loan.LoanApplicationStatus;
 import com.finova.loan.LoanRepository;
 import com.finova.loan.LoanStatus;
+import com.finova.support.SupportTicketRepository;
+import com.finova.support.TicketStatus;
 import com.finova.transaction.TransactionRepository;
 import com.finova.user.Role;
 import com.finova.user.RoleName;
@@ -42,6 +46,8 @@ public class AdminUserService {
     private final LoanApplicationRepository loanApplicationRepository;
     private final LoanRepository loanRepository;
     private final EmiScheduleRepository emiScheduleRepository;
+    private final FraudAlertRepository fraudAlertRepository;
+    private final SupportTicketRepository supportTicketRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditService auditService;
 
@@ -54,6 +60,8 @@ public class AdminUserService {
             LoanApplicationRepository loanApplicationRepository,
             LoanRepository loanRepository,
             EmiScheduleRepository emiScheduleRepository,
+            FraudAlertRepository fraudAlertRepository,
+            SupportTicketRepository supportTicketRepository,
             PasswordEncoder passwordEncoder,
             AuditService auditService
     ) {
@@ -65,6 +73,8 @@ public class AdminUserService {
         this.loanApplicationRepository = loanApplicationRepository;
         this.loanRepository = loanRepository;
         this.emiScheduleRepository = emiScheduleRepository;
+        this.fraudAlertRepository = fraudAlertRepository;
+        this.supportTicketRepository = supportTicketRepository;
         this.passwordEncoder = passwordEncoder;
         this.auditService = auditService;
     }
@@ -180,13 +190,21 @@ public class AdminUserService {
                 Map.entry("activeLoans", activeLoans),
                 Map.entry("totalLoansDisbursed", loanRepository.sumTotalDisbursedPrincipal()),
                 Map.entry("outstandingLoanAmount", loanRepository.sumActiveOutstandingPrincipal()),
-                Map.entry("overdueEmis", overdueEmis)
+                Map.entry("overdueEmis", overdueEmis),
+                Map.entry("openFraudAlerts", fraudAlertRepository.countByStatus(FraudAlertStatus.OPEN)),
+                Map.entry("openSupportTickets", supportTicketRepository.countByStatus(TicketStatus.OPEN))
         );
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
-    public Page<AuditLog> listAuditLogs(Pageable pageable) {
-        return auditLogRepository.findAllByOrderByCreatedAtDesc(pageable);
+    public Page<AuditLog> listAuditLogs(AuditOutcome outcome, String search, Pageable pageable) {
+        if (outcome == null && (search == null || search.isBlank())) {
+            return auditLogRepository.findAllByOrderByCreatedAtDesc(pageable);
+        }
+        String pattern = (search == null || search.isBlank())
+                ? "%"
+                : "%" + search.trim().toLowerCase() + "%";
+        return auditLogRepository.searchLogs(outcome, pattern, pageable);
     }
 }

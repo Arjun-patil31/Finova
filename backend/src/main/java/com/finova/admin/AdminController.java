@@ -1,6 +1,7 @@
 package com.finova.admin;
 
 import com.finova.audit.AuditLog;
+import com.finova.audit.AuditOutcome;
 import com.finova.common.ApiResponse;
 import com.finova.security.FinovaUserPrincipal;
 import com.finova.user.RoleName;
@@ -84,12 +85,14 @@ public class AdminController {
     }
 
     @GetMapping("/audit-logs")
-    @Operation(summary = "View paginated audit logs")
+    @Operation(summary = "View paginated audit logs with optional outcome or text search filter")
     public ApiResponse<Page<AuditLog>> auditLogs(
+            @RequestParam(required = false) AuditOutcome outcome,
+            @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size
     ) {
         int safeSize = Math.min(Math.max(size, 1), 100);
-        return ApiResponse.ok(adminUserService.listAuditLogs(PageRequest.of(Math.max(page, 0), safeSize)));
+        return ApiResponse.ok(adminUserService.listAuditLogs(outcome, search, PageRequest.of(Math.max(page, 0), safeSize)));
     }
 }

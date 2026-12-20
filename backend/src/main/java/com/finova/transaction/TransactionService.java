@@ -16,6 +16,7 @@ import com.finova.emi.dto.LoanResponse;
 import com.finova.exception.BadRequestException;
 import com.finova.exception.ConflictException;
 import com.finova.exception.ResourceNotFoundException;
+import com.finova.fraud.FraudDetectionService;
 import com.finova.ledger.LedgerService;
 import com.finova.loan.Loan;
 import com.finova.loan.LoanRepository;
@@ -65,6 +66,7 @@ public class TransactionService {
     private final TransactionFailureService failureService;
     private final LoanRepository loanRepository;
     private final EmiScheduleRepository emiScheduleRepository;
+    private final FraudDetectionService fraudDetectionService;
     private final BigDecimal maxDemoDepositAmount;
     private final BigDecimal maxDemoWithdrawalAmount;
 
@@ -78,6 +80,7 @@ public class TransactionService {
             TransactionFailureService failureService,
             LoanRepository loanRepository,
             EmiScheduleRepository emiScheduleRepository,
+            FraudDetectionService fraudDetectionService,
             @Value("${finova.banking.max-demo-deposit-amount:100000.00}") BigDecimal maxDemoDepositAmount,
             @Value("${finova.banking.max-demo-withdrawal-amount:100000.00}") BigDecimal maxDemoWithdrawalAmount
     ) {
@@ -90,6 +93,7 @@ public class TransactionService {
         this.failureService = failureService;
         this.loanRepository = loanRepository;
         this.emiScheduleRepository = emiScheduleRepository;
+        this.fraudDetectionService = fraudDetectionService;
         this.maxDemoDepositAmount = maxDemoDepositAmount;
         this.maxDemoWithdrawalAmount = maxDemoWithdrawalAmount;
     }
@@ -185,12 +189,14 @@ public class TransactionService {
 
         if (source.getStatus() != AccountStatus.ACTIVE) {
             String reason = "Withdrawals are only allowed from ACTIVE accounts. Current status: " + source.getStatus();
-            failureService.recordFailure(userId, source.getId(), null, TransactionType.WITHDRAWAL, amount, request.description(), reason);
+            Transaction failed = failureService.recordFailure(userId, source.getId(), null, TransactionType.WITHDRAWAL, amount, request.description(), reason);
+            fraudDetectionService.recordFailedTransactionAndCheck(userId, failed != null ? failed.getId() : null, false);
             throw new BadRequestException(reason);
         }
         if (source.getBalance().compareTo(amount) < 0) {
             String reason = "Insufficient balance for withdrawal.";
-            failureService.recordFailure(userId, source.getId(), null, TransactionType.WITHDRAWAL, amount, request.description(), reason);
+            Transaction failed = failureService.recordFailure(userId, source.getId(), null, TransactionType.WITHDRAWAL, amount, request.description(), reason);
+            fraudDetectionService.recordFailedTransactionAndCheck(userId, failed != null ? failed.getId() : null, false);
             throw new BadRequestException(reason);
         }
         checkDailyLimitOrFail(userId, source, null, TransactionType.WITHDRAWAL, amount, request.description());
@@ -207,6 +213,7 @@ public class TransactionService {
                 userId, source, null, TransactionType.WITHDRAWAL, amount, category, desc, key, payloadHash
         );
         ledgerService.recordCustomerWithdrawal(txn.getId(), source, amount, desc);
+        fraudDetectionService.evaluateSuccessfulTransaction(userId, txn);
 
         notificationService.createNotification(
                 userId,
@@ -259,17 +266,20 @@ public class TransactionService {
         }
         if (source.getStatus() != AccountStatus.ACTIVE) {
             String reason = "Transfers are not allowed from a " + source.getStatus() + " account.";
-            failureService.recordFailure(userId, source.getId(), destination.getId(), TransactionType.TRANSFER, amount, request.description(), reason);
+            Transaction failed = failureService.recordFailure(userId, source.getId(), destination.getId(), TransactionType.TRANSFER, amount, request.description(), reason);
+            fraudDetectionService.recordFailedTransactionAndCheck(userId, failed != null ? failed.getId() : null, false);
             throw new BadRequestException(reason);
         }
         if (destination.getStatus() != AccountStatus.ACTIVE) {
             String reason = "Destination account is " + destination.getStatus() + " and cannot receive funds.";
-            failureService.recordFailure(userId, source.getId(), destination.getId(), TransactionType.TRANSFER, amount, request.description(), reason);
+            Transaction failed = failureService.recordFailure(userId, source.getId(), destination.getId(), TransactionType.TRANSFER, amount, request.description(), reason);
+            fraudDetectionService.recordFailedTransactionAndCheck(userId, failed != null ? failed.getId() : null, false);
             throw new BadRequestException(reason);
         }
         if (source.getBalance().compareTo(amount) < 0) {
             String reason = "Insufficient available balance for transfer.";
-            failureService.recordFailure(userId, source.getId(), destination.getId(), TransactionType.TRANSFER, amount, request.description(), reason);
+            Transaction failed = failureService.recordFailure(userId, source.getId(), destination.getId(), TransactionType.TRANSFER, amount, request.description(), reason);
+            fraudDetectionService.recordFailedTransactionAndCheck(userId, failed != null ? failed.getId() : null, false);
             throw new BadRequestException(reason);
         }
         checkDailyLimitOrFail(userId, source, destination.getId(), TransactionType.TRANSFER, amount, request.description());
@@ -287,6 +297,7 @@ public class TransactionService {
                 userId, source, destination, TransactionType.TRANSFER, amount, category, desc, key, payloadHash
         );
         ledgerService.recordCustomerTransfer(txn.getId(), source, destination, amount, desc);
+        fraudDetectionService.evaluateSuccessfulTransaction(userId, txn);
 
         notificationService.createNotification(
                 userId,
@@ -560,7 +571,8 @@ public class TransactionService {
         if (usedToday.add(incomingAmount).compareTo(source.getDailyTransferLimit()) > 0) {
             String reason = "Daily transfer/withdrawal limit exceeded. Limit: " + source.getDailyTransferLimit()
                     + ", Used today: " + usedToday;
-            failureService.recordFailure(userId, source.getId(), destinationId, type, incomingAmount, description, reason);
+            Transaction failed = failureService.recordFailure(userId, source.getId(), destinationId, type, incomingAmount, description, reason);
+            fraudDetectionService.recordFailedTransactionAndCheck(userId, failed != null ? failed.getId() : null, true);
             throw new BadRequestException(reason);
         }
     }

@@ -34,7 +34,7 @@ public class TransactionFailureService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void recordFailure(
+    public Transaction recordFailure(
             UUID userId,
             UUID sourceAccountId,
             UUID destinationAccountId,
@@ -44,7 +44,7 @@ public class TransactionFailureService {
             String failureReason
     ) {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
-            return;
+            return null;
         }
         BankAccount source = sourceAccountId != null ? bankAccountRepository.findById(sourceAccountId).orElse(null) : null;
         BankAccount dest = destinationAccountId != null ? bankAccountRepository.findById(destinationAccountId).orElse(null) : null;
@@ -64,6 +64,6 @@ public class TransactionFailureService {
                 ? failureReason.substring(0, 255)
                 : failureReason);
         failed.setCompletedAt(Instant.now());
-        transactionRepository.save(failed);
+        return transactionRepository.save(failed);
     }
 }

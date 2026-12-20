@@ -38,4 +38,24 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 
     @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.status = com.finova.transaction.TransactionStatus.SUCCESS")
     BigDecimal sumCompletedVolume();
+
+    @Query("""
+            SELECT COUNT(t) FROM Transaction t
+            WHERE t.initiatedByUserId = :userId
+              AND t.status = com.finova.transaction.TransactionStatus.SUCCESS
+              AND t.transactionType IN (
+                  com.finova.transaction.TransactionType.TRANSFER,
+                  com.finova.transaction.TransactionType.WITHDRAWAL
+              )
+              AND t.createdAt >= :since
+            """)
+    long countRecentOutgoingByUser(@Param("userId") UUID userId, @Param("since") Instant since);
+
+    @Query("""
+            SELECT COUNT(t) FROM Transaction t
+            WHERE t.initiatedByUserId = :userId
+              AND t.status = com.finova.transaction.TransactionStatus.FAILED
+              AND t.createdAt >= :since
+            """)
+    long countRecentFailedByUser(@Param("userId") UUID userId, @Param("since") Instant since);
 }

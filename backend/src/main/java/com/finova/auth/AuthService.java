@@ -17,6 +17,7 @@ import com.finova.exception.BadRequestException;
 import com.finova.exception.ConflictException;
 import com.finova.exception.ResourceNotFoundException;
 import com.finova.exception.UnauthorizedException;
+import com.finova.fraud.FraudDetectionService;
 import com.finova.notification.NotificationService;
 import com.finova.security.FinovaUserPrincipal;
 import com.finova.security.JwtService;
@@ -30,6 +31,7 @@ import com.finova.user.UserRepository;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,7 @@ public class AuthService {
     private final int maxFailedLoginAttempts;
     private final int accountLockDurationMinutes;
     private final String frontendUrl;
+    private FraudDetectionService fraudDetectionService;
 
     public AuthService(
             UserRepository userRepository,
@@ -83,6 +86,11 @@ public class AuthService {
         this.maxFailedLoginAttempts = maxFailedLoginAttempts;
         this.accountLockDurationMinutes = accountLockDurationMinutes;
         this.frontendUrl = frontendUrl.split(",")[0].trim();
+    }
+
+    @Autowired(required = false)
+    public void setFraudDetectionService(FraudDetectionService fraudDetectionService) {
+        this.fraudDetectionService = fraudDetectionService;
     }
 
     @Transactional
@@ -172,7 +180,9 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             int attempts = user.getFailedLoginAttempts() + 1;
             user.setFailedLoginAttempts(attempts);
+            boolean lockedNow = false;
             if (attempts >= maxFailedLoginAttempts) {
+                lockedNow = true;
                 user.setLockedUntil(Instant.now().plus(accountLockDurationMinutes, ChronoUnit.MINUTES));
                 notificationService.createNotification(
                         user.getId(),
@@ -182,6 +192,9 @@ public class AuthService {
                 );
             }
             userRepository.save(user);
+            if (fraudDetectionService != null) {
+                fraudDetectionService.recordFailedLoginAlert(user.getId(), attempts, lockedNow);
+            }
             auditService.recordIndependent(user.getId(), user.getEmail(), "USER_LOGIN", "USER", userIdStr,
                     AuditOutcome.FAILURE, "Login failed: invalid credentials (attempt " + attempts + ")", ipAddress);
             throw new UnauthorizedException("Invalid email or password.");
