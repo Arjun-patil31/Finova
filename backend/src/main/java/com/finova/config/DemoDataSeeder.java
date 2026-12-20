@@ -12,6 +12,10 @@ import com.finova.emi.EmiSchedulerService;
 import com.finova.emi.LoanRepaymentCoordinator;
 import com.finova.emi.dto.LoanResponse;
 import com.finova.emi.dto.PayEmiRequest;
+import com.finova.fraud.FraudAlert;
+import com.finova.fraud.FraudAlertRepository;
+import com.finova.fraud.FraudAlertStatus;
+import com.finova.fraud.FraudSeverity;
 import com.finova.loan.LoanApplicationRepository;
 import com.finova.loan.LoanApplicationService;
 import com.finova.loan.LoanDisbursementService;
@@ -21,6 +25,14 @@ import com.finova.loan.LoanTypeRepository;
 import com.finova.loan.dto.LoanApplicationResponse;
 import com.finova.loan.dto.SubmitLoanApplicationRequest;
 import com.finova.notification.NotificationService;
+import com.finova.savings.SavingsAndCardsService;
+import com.finova.savings.SavingsGoalRepository;
+import com.finova.savings.dto.SavingsDtos;
+import com.finova.support.SupportService;
+import com.finova.support.SupportTicketRepository;
+import com.finova.support.TicketCategory;
+import com.finova.support.TicketPriority;
+import com.finova.support.dto.SupportDtos;
 import com.finova.transaction.TransactionCoordinator;
 import com.finova.transaction.dto.DepositWithdrawRequest;
 import com.finova.transaction.dto.TransferRequest;
@@ -65,6 +77,11 @@ public class DemoDataSeeder implements CommandLineRunner {
     private final LoanDisbursementService loanDisbursementService;
     private final LoanRepaymentCoordinator loanRepaymentCoordinator;
     private final EmiSchedulerService emiSchedulerService;
+    private final SupportTicketRepository supportTicketRepository;
+    private final SupportService supportService;
+    private final SavingsGoalRepository savingsGoalRepository;
+    private final SavingsAndCardsService savingsAndCardsService;
+    private final FraudAlertRepository fraudAlertRepository;
 
     public DemoDataSeeder(
             UserRepository userRepository,
@@ -82,7 +99,12 @@ public class DemoDataSeeder implements CommandLineRunner {
             LoanRepository loanRepository,
             LoanDisbursementService loanDisbursementService,
             LoanRepaymentCoordinator loanRepaymentCoordinator,
-            EmiSchedulerService emiSchedulerService
+            EmiSchedulerService emiSchedulerService,
+            SupportTicketRepository supportTicketRepository,
+            SupportService supportService,
+            SavingsGoalRepository savingsGoalRepository,
+            SavingsAndCardsService savingsAndCardsService,
+            FraudAlertRepository fraudAlertRepository
     ) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
@@ -100,6 +122,11 @@ public class DemoDataSeeder implements CommandLineRunner {
         this.loanDisbursementService = loanDisbursementService;
         this.loanRepaymentCoordinator = loanRepaymentCoordinator;
         this.emiSchedulerService = emiSchedulerService;
+        this.supportTicketRepository = supportTicketRepository;
+        this.supportService = supportService;
+        this.savingsGoalRepository = savingsGoalRepository;
+        this.savingsAndCardsService = savingsAndCardsService;
+        this.fraudAlertRepository = fraudAlertRepository;
     }
 
     @Override
@@ -132,6 +159,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         seedSampleBankingData(aarav, kabir);
         seedSampleLoanApplications(aarav, kabir, officer1);
         seedSampleActiveLoan(aarav, officer1);
+        seedSamplePhase5And6Data(aarav, kabir);
         log.info("Finova demo seed verification completed.");
     }
 
@@ -246,6 +274,54 @@ public class DemoDataSeeder implements CommandLineRunner {
             emiSchedulerService.runDailyEmiSweep(LocalDate.now(ZoneOffset.UTC));
         } finally {
             SecurityContextHolder.clearContext();
+        }
+    }
+
+    private void seedSamplePhase5And6Data(User aarav, User kabir) {
+        if (supportTicketRepository.count() == 0) {
+            supportService.createTicket(
+                    kabir.getId(),
+                    new SupportDtos.CreateTicketRequest(
+                            TicketCategory.EMI,
+                            "Question on auto-debit cycle date",
+                            "Please confirm if my EMI auto-debit runs at midnight UTC on the scheduled due date.",
+                            TicketPriority.LOW
+                    )
+            );
+        }
+
+        var aaravAccounts = bankAccountRepository.findByUserIdOrderByCreatedAtDesc(aarav.getId());
+        if (!aaravAccounts.isEmpty() && savingsGoalRepository.count() == 0) {
+            SavingsDtos.SavingsGoalResponse goal = savingsAndCardsService.createGoal(
+                    aarav.getId(),
+                    new SavingsDtos.CreateGoalRequest(
+                            "Emergency Reserve Fund",
+                            new BigDecimal("100000.00"),
+                            aaravAccounts.get(0).getId(),
+                            LocalDate.now(ZoneOffset.UTC).plusMonths(8)
+                    )
+            );
+            savingsAndCardsService.contributeToGoal(
+                    aarav.getId(),
+                    goal.id(),
+                    new SavingsDtos.ContributeGoalRequest(aaravAccounts.get(0).getId(), new BigDecimal("5000.00"))
+            );
+            savingsAndCardsService.openFixedDeposit(
+                    aarav.getId(),
+                    new SavingsDtos.OpenFixedDepositRequest(aaravAccounts.get(0).getId(), new BigDecimal("15000.00"), 12)
+            );
+            savingsAndCardsService.issueVirtualCard(aarav.getId(), aaravAccounts.get(0).getId());
+        }
+
+        if (fraudAlertRepository.count() == 0) {
+            FraudAlert sample = new FraudAlert();
+            sample.setAlertReference("FRD-20261220-100001");
+            sample.setUser(aarav);
+            sample.setRuleCode("LARGE_TRANSFER");
+            sample.setReason("Demo alert: Simulated high-value transfer review queued for administrator confirmation.");
+            sample.setSeverity(FraudSeverity.MEDIUM);
+            sample.setStatus(FraudAlertStatus.OPEN);
+            fraudAlertRepository.save(sample);
         }
     }
 
