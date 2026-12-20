@@ -95,6 +95,13 @@ finova:
     due-window-days: 5
     scheduler-enabled: ${EMI_SCHEDULER_ENABLED:true}
     scheduler-cron: ${EMI_SCHEDULER_CRON:0 */5 * * * *}
+  fraud:
+    large-transfer-threshold: 75000.00
+    rapid-transaction-window-minutes: 5
+    rapid-transaction-count: 3
+    failed-transfer-window-minutes: 15
+    failed-transfer-count: 3
+    failed-login-alert-threshold: 3
 
 logging:
   level:
