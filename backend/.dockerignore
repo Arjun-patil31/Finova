@@ -1,0 +1,8 @@
+target/
+!mvnw
+!.mvn/
+storage/
+uploads/
+*.log
+.env
+.env.*
