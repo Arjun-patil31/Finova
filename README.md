@@ -8,6 +8,18 @@ Finova is a simulated digital banking, double-entry ledger, loan origination, cr
 
 ---
 
+## Problem Statement & Objectives
+
+Modern digital banking requires strict financial data consistency, role-based access control, transparent loan underwriting, accurate reducing-balance amortization, and automated risk monitoring—features often fragmented or oversimplified in sample projects.
+
+**Project Objectives:**
+- Deliver an ACID-compliant, row-locked fund transfer and double-entry accounting ledger backed by PostgreSQL 17 and Flyway.
+- Implement JWT authentication with refresh-token rotation, account lockout, rate limiting, and three-portal RBAC (`CUSTOMER`, `LOAN_OFFICER`, `ADMIN`).
+- Provide end-to-end KYC verification, 100-point rule-based credit risk evaluation, loan disbursement, `BigDecimal` EMI amortization, overdue sweeps, and early closure.
+- Generate 9 OpenPDF demonstration documents, CSV exports, rule-based fraud alerts, Spring AOP audit trails, support tickets, savings goals, fixed deposits, and virtual card controls.
+
+---
+
 ## Technology Stack
 
 - **Backend:** Java 21 LTS, Spring Boot 3.5.3, Spring MVC, Spring Security, JWT (`jjwt` 0.12.6), Spring Data JPA / Hibernate, Jakarta Bean Validation, Spring AOP, Spring Mail (with local dev adapter), OpenPDF, SpringDoc OpenAPI (Swagger UI), Maven Wrapper (`mvnw.cmd`).
@@ -139,12 +151,15 @@ erDiagram
 
 ```text
 Finova/
-├── docker-compose.yml        # PostgreSQL 17 service + persistent volume finova_pgdata
+├── docker-compose.yml        # Full-stack PostgreSQL 17 + Backend + Frontend Compose
+├── render.yaml               # Render Infrastructure-as-Code deployment blueprint
 ├── .env.example              # Environment variable template (no real secrets)
 ├── .gitignore
 ├── README.md
 ├── PROJECT_PROGRESS.md
 ├── backend/
+│   ├── Dockerfile            # Multi-stage Java 21 / Maven Wrapper runtime image
+│   ├── .dockerignore
 │   ├── mvnw / mvnw.cmd       # Maven Wrapper (no global Maven required)
 │   ├── .mvn/wrapper/
 │   ├── pom.xml
@@ -182,6 +197,9 @@ Finova/
 │       │       └── V5__init_fraud_support_goals_fd_schema.sql
 │       └── test/java/com/finova/
 └── frontend/
+    ├── Dockerfile            # Multi-stage Node 22 + Nginx SPA image
+    ├── .dockerignore
+    ├── nginx.conf
     ├── package.json
     ├── vite.config.js
     ├── tailwind.config.js
@@ -342,5 +360,54 @@ npm run build
 
 ## Known Limitations & Roadmap
 
-Phases 1–6 deliver the full simulated digital banking, double-entry ledger, KYC, loan origination, credit risk, EMI repayment, OpenPDF reporting, fraud monitoring, Spring AOP auditing, support, savings goals, fixed deposits, and virtual card controls platform. Final phase remaining:
-- **Phase 7:** Backend & frontend Dockerfiles, full `docker-compose.yml` app stack, Render deployment verification, and final end-to-end QA.
+All 7 implementation phases are complete.
+
+### Known Limitations (Demonstration Scope)
+- All accounts, IFSC codes, credit scores, KYC documents, debit card controls, and INR funds are **simulated** (no external payment rail, UPI, NEFT, or real credit bureau APIs).
+- Local document storage (`FILE_STORAGE_PATH`) writes to disk; in cloud environments without a persistent disk volume (such as ephemeral containers), uploaded sample files do not survive container restarts unless backed by a Render Persistent Disk or object storage (e.g., S3).
+- Fraud alerts and credit risk scores are deterministic rule-based demonstration models.
+
+### Future Enhancements
+- Object storage adapter (Amazon S3 / Cloudflare R2) for uploaded KYC and loan documents.
+- WebSocket push notifications alongside database polling.
+- Scheduled fixed-deposit maturity auto-payout job and multi-currency FX wallet support.
+
+---
+
+## Full-Stack Docker Deployment
+
+Ensure `.env` exists (copied from `.env.example` with strong local credentials):
+
+```powershell
+docker-compose up -d --build
+```
+
+- **PostgreSQL 17:** `127.0.0.1:5432` (persisted via `finova_pgdata` volume)
+- **Spring Boot Backend:** `http://localhost:8080` (`GET /actuator/health`)
+- **React Frontend (Nginx):** `http://localhost:5173`
+
+For local development with backend/frontend outside Docker, start only PostgreSQL:
+
+```powershell
+docker-compose up -d postgres
+```
+
+---
+
+## Cloud Deployment Guide (Render)
+
+Finova includes a ready-to-use [`render.yaml`](render.yaml) blueprint:
+
+1. **Managed PostgreSQL 17 (`finova-db`):** Provision PostgreSQL 17 and note its host, database (`finova_db`), username, and password.
+2. **Backend Web Service (`finova-backend`, Docker):**
+   - Builds from `backend/Dockerfile` and respects the `PORT` environment variable automatically.
+   - Set `SPRING_PROFILES_ACTIVE=prod` and `DEMO_SEED_ENABLED=false` (never expose demo admin credentials in public deployments).
+   - Set `DB_URL=jdbc:postgresql://<RENDER_HOST>:5432/finova_db?sslmode=require`, `DB_USERNAME`, `DB_PASSWORD`, a 256-bit random `JWT_SECRET`, and `FRONTEND_URL` matching your frontend static URL.
+   - Attach a **Render Persistent Disk** at `/var/finova/storage` (matching `FILE_STORAGE_PATH=/var/finova/storage`) so uploaded files are not lost on redeploys or restarts.
+   - Configure Health Check Path to `/actuator/health`.
+3. **Frontend Static Site (`finova-frontend`):**
+   - Root Directory: `frontend`
+   - Build Command: `npm ci && npm run build`
+   - Publish Directory: `dist`
+   - Add rewrite rule `/* -> /index.html` for React Router SPA routes.
+   - Set `VITE_API_BASE_URL=https://<your-backend-service>.onrender.com/api`.

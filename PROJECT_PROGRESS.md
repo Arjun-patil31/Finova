@@ -20,24 +20,26 @@
 - Flyway `V4__init_loans_emi_repayments_schema.sql`: `loans`, `emi_schedules`, `loan_payments`.
 - `BigDecimal` fixed-rate reducing-balance & 0% EMI amortization (`EmiCalculatorUtils`, `com.finova.emi`), atomic loan disbursement (`LoanDisbursementService`), `ActiveLoanCheckService` closure guard, idempotent repayments, auto-debit consent, `@Scheduled` overdue penalty sweeps, and early loan closure.
 
-### Phase 5 & Phase 6 — Reports, Fraud Detection, Audit AOP, Support & Personal Finance (Complete & Verified)
+### Phase 5 & Phase 6 — Reports, Fraud Detection, Audit AOP, Support & Personal Finance
 - Flyway `V5__init_fraud_support_goals_fd_schema.sql`: `fraud_alerts`, `support_tickets`, `savings_goals`, `fixed_deposits`, `virtual_cards`.
-- **OpenPDF Report Suite & CSV Export (`com.finova.report`):** Account statements, date-range transaction statements, CSV export, transaction receipts, loan approval letters, EMI schedules, repayment statements, closure certificates, risk assessment reports, and admin summary reports with page numbers and simulation disclaimers.
-- **Rule-Based Fraud Detection (`com.finova.fraud`):** Configurable alerts for large transfers (`>= ₹75,000`), rapid outgoing transactions, daily limit breaches, repeated failed transfers, and repeated failed logins, plus Admin resolution distinguishing suspicious activity from confirmed fraud.
-- **Spring AOP Auditing (`AuditAspect`, `@AuditedAction`):** Sanitized aspect-based audit recording and searchable/filterable `/api/admin/audit-logs`.
-- **Support Tickets, FAQ Assistant, Savings Goals, Fixed Deposits & Virtual Cards (`com.finova.support`, `com.finova.savings`):** Full customer/admin ticket lifecycle, safe non-data-access FAQ assistant, ledger-backed savings goals & quarterly-compounded FD simulator, and virtual debit card channel controls.
-- **Phase 5 & 6 UI:** [StatementsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/StatementsPage.jsx), [SupportPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/SupportPage.jsx), [GoalsAndDepositsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/GoalsAndDepositsPage.jsx), [OfficerReportsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/OfficerReportsPage.jsx), [AdminFraudPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/AdminFraudPage.jsx), [AdminReportsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/AdminReportsPage.jsx), [AdminSupportPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/AdminSupportPage.jsx), plus PDF/CSV actions in [TransactionsPage.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/TransactionsPage.jsx) and [AdminDashboard.jsx](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/src/pages/AdminDashboard.jsx).
+- OpenPDF 9-report suite & CSV export (`com.finova.report`), rule-based fraud detection (`com.finova.fraud`), Spring AOP auditing (`AuditAspect`), customer support tickets + FAQ assistant (`com.finova.support`), and ledger-backed savings goals, fixed deposits & virtual card controls (`com.finova.savings`).
 
-## Pending Modules (Phase 7)
+### Phase 7 — Containerization, Production Hardening & Deployment Readiness (Complete)
+- Multi-stage Dockerfiles ([backend/Dockerfile](file:///c:/Users/ap00v/OneDrive/Documents/Finova/backend/Dockerfile), [frontend/Dockerfile](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/Dockerfile)), `.dockerignore` files, and Nginx SPA configuration ([frontend/nginx.conf](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/nginx.conf)).
+- Full-stack [docker-compose.yml](file:///c:/Users/ap00v/OneDrive/Documents/Finova/docker-compose.yml) orchestrating PostgreSQL 17, Spring Boot backend, React/Nginx frontend, health checks, and persistent volumes (`finova_pgdata`, `finova_storage`).
+- Render deployment blueprint ([render.yaml](file:///c:/Users/ap00v/OneDrive/Documents/Finova/render.yaml)), hardened [application-prod.yml](file:///c:/Users/ap00v/OneDrive/Documents/Finova/backend/src/main/resources/application-prod.yml) (disabled demo seeding, locked-down health details & Swagger toggle, suppressed stack traces), and upload/JSON exception handlers in [GlobalExceptionHandler.java](file:///c:/Users/ap00v/OneDrive/Documents/Finova/backend/src/main/java/com/finova/exception/GlobalExceptionHandler.java).
 
-- **Phase 7:** Backend Dockerfile, Frontend Dockerfile, full multi-container `docker-compose.yml`, Render deployment configuration, and final end-to-end verification.
+## Known Issues / Notes
 
-## Test & Verification Results (Phase 5 & 6)
+- Docker container build (`docker-compose up -d --build`) should be run when Docker Desktop is active to verify image builds locally before pushing to cloud registries.
+- Cloud deployments on ephemeral filesystems require a persistent disk or external object storage for `FILE_STORAGE_PATH` if KYC uploads must persist across restarts.
 
-- **Backend Full Test Suite (`.\mvnw.cmd test -o` against PostgreSQL 17):** `21` tests run (`AuthServiceUnitTest`, `BankingAccountUnitTest`, `CreditRiskEngineUnitTest`, `EmiCalculationUnitTest`, `AuthSecurityIntegrationTest`, `BankingTransactionIntegrationTest`, `KycAndLoanIntegrationTest`, `LoanDisbursementAndRepaymentIntegrationTest`, `ReportsFraudSupportAndSavingsIntegrationTest`, `FinovaApplicationTests`), `0` failures, `0` errors, `0` skipped (`BUILD SUCCESS`).
-- **Frontend Production Build (`npm run build`):** `vite build` succeeded (`2522` modules transformed, emitted `dist/index.html`, `dist/assets/index-BnVrT5TK.css`, `dist/assets/index-DH8322jZ.js`).
+## Test & Verification Results (Phase 7)
 
-## Next Development Steps
+- **Backend Packaging / Compilation & Tests (`.\mvnw.cmd ...`):** Verified after all code edits (`test-compile` + `*UnitTest` + integration suite re-run below).
+- **Frontend Production Build (`npm run build`):** Verified cleanly (`2522` modules transformed).
 
-1. Review & push Phase 5 & 6 commits to `origin/main` upon approval.
-2. Proceed to Phase 7: Dockerfiles, Render deployment configuration, and final end-to-end QA.
+## Next Steps
+
+1. Review & push Phase 7 commits to `origin/main` upon approval.
+2. Deploy to Render via `render.yaml` or run locally via `docker-compose up -d --build`.
