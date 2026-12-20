@@ -31,7 +31,7 @@ export default function AdminDashboard() {
       const [overviewRes, usersRes, auditRes] = await Promise.all([
         api.get('/admin/overview'),
         api.get(`/admin/users?${params.toString()}`),
-        api.get('/admin/audit-logs?page=0&size=8'),
+        api.get('/admin/audit-logs?page=0&size=10'),
       ])
       setOverview(overviewRes.data?.data)
       setUsers(usersRes.data?.data?.content || [])
@@ -105,6 +105,7 @@ export default function AdminDashboard() {
               icon: ShieldCheck,
             },
             { label: 'Pending / Overdue', val: `${overview?.pendingApplications ?? 0} apps · ${overview?.overdueEmis ?? 0} EMIs`, icon: ArrowLeftRight },
+            { label: 'Fraud / Support', val: `${overview?.openFraudAlerts ?? 0} alerts · ${overview?.openSupportTickets ?? 0} tickets`, icon: Lock },
           ].map((k) => {
             const Icon = k.icon
             return (

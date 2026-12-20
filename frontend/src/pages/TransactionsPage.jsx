@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { BookOpen, Search, X } from 'lucide-react'
+import { BookOpen, Download, FileSpreadsheet, Search, X } from 'lucide-react'
 import DashboardLayout from '../components/DashboardLayout'
 import api, { extractErrorMessage } from '../lib/api'
 
@@ -73,6 +73,23 @@ export default function TransactionsPage() {
     }
   }
 
+  const downloadBlob = async (url, filename) => {
+    try {
+      const res = await api.get(url, { responseType: 'blob' })
+      const blobUrl = URL.createObjectURL(res.data)
+      const a = document.createElement('a')
+      a.href = blobUrl
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(blobUrl)
+      toast.success(`Downloaded ${filename}`)
+    } catch (err) {
+      toast.error(extractErrorMessage(err))
+    }
+  }
+
   return (
     <DashboardLayout
       title="Transaction History"
@@ -128,6 +145,30 @@ export default function TransactionsPage() {
             onChange={(e) => setFilters({ ...filters, maxAmount: e.target.value })}
             className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-xs"
           />
+        </div>
+
+        {/* Export Action Bar */}
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const q = filters.accountId ? `?accountId=${filters.accountId}` : ''
+              downloadBlob(`/reports/transactions/csv${q}`, 'finova-transactions.csv')
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-500" /> Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const q = filters.accountId ? `?accountId=${filters.accountId}` : ''
+              downloadBlob(`/reports/transactions/statement${q}`, 'finova-transaction-statement.pdf')
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-900 dark:bg-emerald-500 text-white dark:text-navy-950 text-xs font-semibold"
+          >
+            <Download className="w-4 h-4" /> Statement PDF
+          </button>
         </div>
 
         {/* Table */}
@@ -189,7 +230,14 @@ export default function TransactionsPage() {
                           {isCredit ? '+' : t.directionForUser === 'DEBIT' ? '-' : ''}
                           {formatINR(t.amount)}
                         </td>
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-3 px-4 text-right space-x-3">
+                          <button
+                            type="button"
+                            onClick={() => downloadBlob(`/reports/transactions/${t.id}/receipt`, `${t.referenceNumber}-receipt.pdf`)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-navy-700 dark:text-slate-300 hover:underline"
+                          >
+                            <Download className="w-3.5 h-3.5" /> Receipt
+                          </button>
                           <button
                             type="button"
                             onClick={() => openLedgerModal(t)}

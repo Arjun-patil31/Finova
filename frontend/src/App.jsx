@@ -16,16 +16,23 @@ import BeneficiariesPage from './pages/BeneficiariesPage'
 import KycVerificationPage from './pages/KycVerificationPage'
 import LoansPage from './pages/LoansPage'
 import RepaymentsPage from './pages/RepaymentsPage'
+import StatementsPage from './pages/StatementsPage'
+import SupportPage from './pages/SupportPage'
+import GoalsAndDepositsPage from './pages/GoalsAndDepositsPage'
 import LoanOfficerDashboard from './pages/LoanOfficerDashboard'
 import OfficerApplicationsPage from './pages/OfficerApplicationsPage'
 import OfficerKycPage from './pages/OfficerKycPage'
 import OfficerRiskPage from './pages/OfficerRiskPage'
 import OfficerRepaymentsPage from './pages/OfficerRepaymentsPage'
+import OfficerReportsPage from './pages/OfficerReportsPage'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminAccountsPage from './pages/AdminAccountsPage'
 import AdminTransactionsPage from './pages/AdminTransactionsPage'
 import AdminLoanProductsPage from './pages/AdminLoanProductsPage'
 import AdminApplicationsPage from './pages/AdminApplicationsPage'
+import AdminFraudPage from './pages/AdminFraudPage'
+import AdminReportsPage from './pages/AdminReportsPage'
+import AdminSupportPage from './pages/AdminSupportPage'
 import SettingsPage from './pages/SettingsPage'
 import NotificationsPage from './pages/NotificationsPage'
 import EmiCalculatorPage from './pages/EmiCalculatorPage'
@@ -133,11 +140,15 @@ export default function App() {
             path="/dashboard/statements"
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER']}>
-                <ModulePlaceholderPage
-                  title="Account Statements"
-                  phase="Phase 5 — PDF Reports"
-                  description="OpenPDF bank statements, approval letters, and loan closure certificates are slated for Phase 5."
-                />
+                <StatementsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/goals"
+            element={
+              <ProtectedRoute allowedRoles={['CUSTOMER']}>
+                <GoalsAndDepositsPage />
               </ProtectedRoute>
             }
           />
@@ -153,11 +164,7 @@ export default function App() {
             path="/dashboard/support"
             element={
               <ProtectedRoute allowedRoles={['CUSTOMER']}>
-                <ModulePlaceholderPage
-                  title="Customer Support"
-                  phase="Phase 6 — Support Tickets"
-                  description="Support ticket creation and tracking are slated for Phase 6."
-                />
+                <SupportPage />
               </ProtectedRoute>
             }
           />
@@ -200,6 +207,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['LOAN_OFFICER', 'ADMIN']}>
                 <OfficerRepaymentsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/officer/reports"
+            element={
+              <ProtectedRoute allowedRoles={['LOAN_OFFICER', 'ADMIN']}>
+                <OfficerReportsPage />
               </ProtectedRoute>
             }
           />
@@ -278,6 +293,30 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['ADMIN']}>
                 <AdminApplicationsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/fraud"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <AdminFraudPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/reports"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <AdminReportsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/support"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <AdminSupportPage />
               </ProtectedRoute>
             }
           />
