@@ -1,0 +1,55 @@
+databases:
+  - name: finova-db
+    databaseName: finova_db
+    user: finova_user
+    plan: free
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: finova-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    disk:
+      name: finova-kyc-storage
+      mountPath: /var/finova/storage
+      sizeGB: 1
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: PORT
+        value: "8080"
+      - key: DEMO_SEED_ENABLED
+        value: "false"
+      - key: FILE_STORAGE_PATH
+        value: /var/finova/storage
+      - key: DB_URL
+        sync: false # Set to jdbc:postgresql://<host>:5432/finova_db?sslmode=require
+      - key: DB_USERNAME
+        fromDatabase:
+          name: finova-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: finova-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://finova-frontend.onrender.com
+
+  - type: web
+    name: finova-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://finova-backend.onrender.com/api
