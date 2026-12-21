@@ -7,18 +7,12 @@ databases:
 
 services:
   - type: web
-    name: finova-backend
+    name: finova-app
     runtime: docker
     plan: free
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: ./backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /actuator/health
-    # NOTE: Ephemeral local disk on free tier resets uploaded sample KYC files on redeploy.
-    # For persistent uploaded files in production, upgrade to `plan: starter` and uncomment:
-    # disk:
-    #   name: finova-kyc-storage
-    #   mountPath: /var/finova/storage
-    #   sizeGB: 1
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
@@ -34,19 +28,15 @@ services:
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
-      - key: FRONTEND_URL
-        sync: false
-
-  - type: web
-    name: finova-frontend
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm ci && npm run build
-    staticPublishPath: dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_BASE_URL
-        sync: false
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        value: ""
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        value: ""
+      - key: BOOTSTRAP_OFFICER1_EMAIL
+        value: ""
+      - key: BOOTSTRAP_OFFICER1_PASSWORD
+        value: ""
+      - key: BOOTSTRAP_OFFICER2_EMAIL
+        value: ""
+      - key: BOOTSTRAP_OFFICER2_PASSWORD
+        value: ""

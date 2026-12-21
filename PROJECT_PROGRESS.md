@@ -25,21 +25,23 @@
 - OpenPDF 9-report suite & CSV export (`com.finova.report`), rule-based fraud detection (`com.finova.fraud`), Spring AOP auditing (`AuditAspect`), customer support tickets + FAQ assistant (`com.finova.support`), and ledger-backed savings goals, fixed deposits & virtual card controls (`com.finova.savings`).
 
 ### Phase 7 — Containerization, Production Hardening & Deployment Readiness (Complete)
-- Multi-stage Dockerfiles ([backend/Dockerfile](file:///c:/Users/ap00v/OneDrive/Documents/Finova/backend/Dockerfile), [frontend/Dockerfile](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/Dockerfile)), `.dockerignore` files, and Nginx SPA configuration ([frontend/nginx.conf](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/nginx.conf)).
-- Full-stack [docker-compose.yml](file:///c:/Users/ap00v/OneDrive/Documents/Finova/docker-compose.yml) orchestrating PostgreSQL 17, Spring Boot backend, React/Nginx frontend, health checks, and persistent volumes (`finova_pgdata`, `finova_storage`).
-- Render deployment blueprint ([render.yaml](file:///c:/Users/ap00v/OneDrive/Documents/Finova/render.yaml)), hardened [application-prod.yml](file:///c:/Users/ap00v/OneDrive/Documents/Finova/backend/src/main/resources/application-prod.yml) (disabled demo seeding, locked-down health details & Swagger toggle, suppressed stack traces), and upload/JSON exception handlers in [GlobalExceptionHandler.java](file:///c:/Users/ap00v/OneDrive/Documents/Finova/backend/src/main/java/com/finova/exception/GlobalExceptionHandler.java).
+- Multi-stage Dockerfiles (unified root [Dockerfile](file:///c:/Users/ap00v/OneDrive/Documents/Finova/Dockerfile), [backend/Dockerfile](file:///c:/Users/ap00v/OneDrive/Documents/Finova/backend/Dockerfile), [frontend/Dockerfile](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/Dockerfile)), `.dockerignore` files, and Nginx SPA configuration ([frontend/nginx.conf](file:///c:/Users/ap00v/OneDrive/Documents/Finova/frontend/nginx.conf)).
+- Single-URL Spring Boot + React bundling (`SpaForwardingController` + unified `Dockerfile`) and full-stack [docker-compose.yml](file:///c:/Users/ap00v/OneDrive/Documents/Finova/docker-compose.yml).
+- Render deployment blueprint ([render.yaml](file:///c:/Users/ap00v/OneDrive/Documents/Finova/render.yaml)) deploying unified `finova-app` + `finova-db` (PostgreSQL 17), hardened [application-prod.yml](file:///c:/Users/ap00v/OneDrive/Documents/Finova/backend/src/main/resources/application-prod.yml), BCrypt strength `10` optimization for faster cloud registration/login, and optional `StaffBootstrapRunner` (`BOOTSTRAP_ADMIN_*`, `BOOTSTRAP_OFFICER1_*`, `BOOTSTRAP_OFFICER2_*`).
+- UI & Support Enhancements: Floating Finova AI Assistant widget (`POST /api/public/assistant`) and 4-palette UI color theme switcher (`emerald`, `sapphire`, `violet`, `amber`) synced with light/dark mode.
 
 ## Known Issues / Notes
 
 - Docker container build (`docker-compose up -d --build`) should be run when Docker Desktop is active to verify image builds locally before pushing to cloud registries.
 - Cloud deployments on ephemeral filesystems require a persistent disk or external object storage for `FILE_STORAGE_PATH` if KYC uploads must persist across restarts.
 
-## Test & Verification Results (Phase 7)
+## Test & Verification Results
 
-- **Backend Packaging / Compilation & Tests (`.\mvnw.cmd ...`):** Verified after all code edits (`test-compile` + `*UnitTest` + integration suite re-run below).
-- **Frontend Production Build (`npm run build`):** Verified cleanly (`2522` modules transformed).
+- **Backend Integration & Unit Suite (`.\mvnw.cmd test -o`):** **22/22 passed** (`0` failures, `0` errors, `0` skipped) against PostgreSQL 17 (`finova-postgres`), including public AI assistant & SPA route forwarding tests.
+- **Frontend Production Build (`npm run build`):** Passed cleanly (`2524` modules transformed).
+- **Docker Compose Validation (`docker-compose config --quiet`):** Passed cleanly (`finova-postgres` healthy).
 
 ## Next Steps
 
-1. Review & push Phase 7 commits to `origin/main` upon approval.
-2. Deploy to Render via `render.yaml` or run locally via `docker-compose up -d --build`.
+1. Review & push changes to `origin/main` upon user approval.
+2. Deploy/update on Render using the unified `finova-app` single-URL Docker service (and optionally set `BOOTSTRAP_*` env vars for production Admin / Loan Officer accounts).
