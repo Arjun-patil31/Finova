@@ -256,6 +256,21 @@ class ReportsFraudSupportAndSavingsIntegrationTest {
                 .andExpect(jsonPath("$.data.frozen").value(true));
     }
 
+    @Test
+    void publicAssistantAndSpaRoutesAreAccessibleWithoutLogin() throws Exception {
+        mockMvc.perform(post("/api/public/assistant")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new SupportDtos.FaqQueryRequest("How is EMI calculated?"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.topic").value("EMI, Auto-Debit & Early Closure"))
+                .andExpect(jsonPath("$.data.suggestedRoute").value("/dashboard/repayments"))
+                .andExpect(jsonPath("$.data.suggestions").isArray());
+
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk());
+    }
+
     private void verifyKyc(String custToken, String officerToken) throws Exception {
         MockMultipartFile validPdf = new MockMultipartFile(
                 "file", "kyc.pdf", "application/pdf", "%PDF-1.4\n%Finova Demo\n".getBytes(StandardCharsets.UTF_8)

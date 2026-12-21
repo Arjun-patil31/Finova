@@ -85,6 +85,8 @@ public final class SupportDtos {
     public record FaqAnswerResponse(
             String topic,
             String answer,
+            java.util.List<String> suggestions,
+            String suggestedRoute,
             String disclaimer
     ) {
     }
