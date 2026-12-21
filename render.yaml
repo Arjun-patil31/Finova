@@ -9,13 +9,16 @@ services:
   - type: web
     name: finova-backend
     runtime: docker
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     healthCheckPath: /actuator/health
-    disk:
-      name: finova-kyc-storage
-      mountPath: /var/finova/storage
-      sizeGB: 1
+    # NOTE: Ephemeral local disk on free tier resets uploaded sample KYC files on redeploy.
+    # For persistent uploaded files in production, upgrade to `plan: starter` and uncomment:
+    # disk:
+    #   name: finova-kyc-storage
+    #   mountPath: /var/finova/storage
+    #   sizeGB: 1
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
@@ -25,20 +28,14 @@ services:
         value: "false"
       - key: FILE_STORAGE_PATH
         value: /var/finova/storage
-      - key: DB_URL
-        sync: false # Set to jdbc:postgresql://<host>:5432/finova_db?sslmode=require
-      - key: DB_USERNAME
+      - key: DATABASE_URL
         fromDatabase:
           name: finova-db
-          property: user
-      - key: DB_PASSWORD
-        fromDatabase:
-          name: finova-db
-          property: password
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: FRONTEND_URL
-        value: https://finova-frontend.onrender.com
+        sync: false
 
   - type: web
     name: finova-frontend
@@ -52,4 +49,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_BASE_URL
-        value: https://finova-backend.onrender.com/api
+        sync: false

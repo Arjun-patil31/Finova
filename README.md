@@ -398,16 +398,16 @@ docker-compose up -d postgres
 
 Finova includes a ready-to-use [`render.yaml`](render.yaml) blueprint:
 
-1. **Managed PostgreSQL 17 (`finova-db`):** Provision PostgreSQL 17 and note its host, database (`finova_db`), username, and password.
+1. **Managed PostgreSQL 17 (`finova-db`):** Provisioned automatically via [`render.yaml`](render.yaml) on Render Blueprint deploy (`finova_db`).
 2. **Backend Web Service (`finova-backend`, Docker):**
-   - Builds from `backend/Dockerfile` and respects the `PORT` environment variable automatically.
-   - Set `SPRING_PROFILES_ACTIVE=prod` and `DEMO_SEED_ENABLED=false` (never expose demo admin credentials in public deployments).
-   - Set `DB_URL=jdbc:postgresql://<RENDER_HOST>:5432/finova_db?sslmode=require`, `DB_USERNAME`, `DB_PASSWORD`, a 256-bit random `JWT_SECRET`, and `FRONTEND_URL` matching your frontend static URL.
-   - Attach a **Render Persistent Disk** at `/var/finova/storage` (matching `FILE_STORAGE_PATH=/var/finova/storage`) so uploaded files are not lost on redeploys or restarts.
-   - Configure Health Check Path to `/actuator/health`.
+   - Builds from `backend/Dockerfile` (`docker-entrypoint.sh` automatically converts Render's `DATABASE_URL` into `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`, and respects `PORT`).
+   - Runs with `SPRING_PROFILES_ACTIVE=prod` and `DEMO_SEED_ENABLED=false` (never expose demo admin credentials in public deployments).
+   - Set `FRONTEND_URL` to your deployed `finova-frontend` URL (for CORS).
+   - Note: Render's `free` tier uses an ephemeral container filesystem—uploaded sample KYC documents will not persist across restarts unless you upgrade to `starter` and attach a Persistent Disk at `/var/finova/storage` (matching `FILE_STORAGE_PATH=/var/finova/storage`).
+   - Health Check Path: `/actuator/health`.
 3. **Frontend Static Site (`finova-frontend`):**
    - Root Directory: `frontend`
    - Build Command: `npm ci && npm run build`
    - Publish Directory: `dist`
-   - Add rewrite rule `/* -> /index.html` for React Router SPA routes.
-   - Set `VITE_API_BASE_URL=https://<your-backend-service>.onrender.com/api`.
+   - Rewrite rule `/* -> /index.html` enables React Router deep links.
+   - Set `VITE_API_BASE_URL` to `https://<your-backend-service>.onrender.com/api` and trigger a manual rebuild if set after initial Blueprint creation.
