@@ -75,7 +75,25 @@ public class SecurityConfig {
                                 "/actuator/health",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
-                                "/v3/api-docs/**"
+                                "/v3/api-docs/**",
+                                "/",
+                                "/index.html",
+                                "/assets/**",
+                                "/favicon.ico",
+                                "/favicon.svg",
+                                "/login",
+                                "/register",
+                                "/forgot-password",
+                                "/reset-password",
+                                "/verify-email",
+                                "/403",
+                                "/404",
+                                "/dashboard",
+                                "/dashboard/**",
+                                "/officer",
+                                "/officer/**",
+                                "/admin",
+                                "/admin/**"
                         ).permitAll()
                         .requestMatchers("/api/admin/**", "/api/fraud/**").hasRole("ADMIN")
                         .requestMatchers("/api/officer/**").hasAnyRole("LOAN_OFFICER", "ADMIN")
@@ -88,7 +106,7 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12);
+        return new BCryptPasswordEncoder(10);
     }
 
     @Bean

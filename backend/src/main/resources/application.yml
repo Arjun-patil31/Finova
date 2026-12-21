@@ -80,6 +80,13 @@ finova:
     kyc-path: ${FILE_STORAGE_PATH:./storage/kyc-documents}
   demo:
     seed-enabled: ${DEMO_SEED_ENABLED:false}
+  bootstrap:
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    officer1-email: ${BOOTSTRAP_OFFICER1_EMAIL:}
+    officer1-password: ${BOOTSTRAP_OFFICER1_PASSWORD:}
+    officer2-email: ${BOOTSTRAP_OFFICER2_EMAIL:}
+    officer2-password: ${BOOTSTRAP_OFFICER2_PASSWORD:}
   banking:
     max-demo-deposit-amount: 100000.00
     max-demo-withdrawal-amount: 100000.00
