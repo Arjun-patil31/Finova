@@ -1,22 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import {
-  ArrowRight,
-  BadgeCheck,
-  Building2,
-  CheckCircle2,
-  ChevronDown,
-  CreditCard,
-  Globe,
-  Landmark,
-  Lock,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  UserCheck,
-  Wallet,
-} from 'lucide-react'
+import { ArrowRight, BadgeCheck, Building2, CheckCircle2, ChevronDown, CreditCard, Globe, Landmark, Lock, ShieldCheck, Sparkles, TrendingUp, UserCheck, Wallet } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import BrandLogo from '../components/BrandLogo'
 import ColorThemePicker from '../components/ColorThemePicker'
 import EmiCalculatorWidget from '../components/EmiCalculatorWidget'
@@ -84,12 +70,20 @@ const FAQS = [
 
 export default function LandingPage() {
   const { isAuthenticated, user } = useAuth()
+  const navigate = useNavigate()
   const [openFaq, setOpenFaq] = useState(0)
 
   const dashboardHref = isAuthenticated ? getDashboardRouteForUser(user) : '/login'
 
+  const cardShakeHover = {
+    y: -6,
+    scale: 1.02,
+    rotate: [0, -1.6, 1.6, -1.1, 1.1, 0],
+    transition: { duration: 0.45, ease: 'easeInOut' },
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-navy-950 text-white">
       {/* Top Hero Wrapper */}
       <div className="hero-fluted text-white">
         {/* Navigation */}
@@ -182,7 +176,12 @@ export default function LandingPage() {
             transition={{ duration: 0.55, delay: 0.1 }}
             className="mt-14 grid md:grid-cols-3 gap-5 max-w-5xl mx-auto text-left"
           >
-            <div className="rounded-3xl bg-gradient-to-br from-emerald-200 to-emerald-400 text-navy-950 p-6 shadow-2xl">
+            <motion.div
+              whileHover={cardShakeHover}
+              whileTap={{ scale: 0.99 }}
+              onClick={() => document.getElementById('security')?.scrollIntoView({ behavior: 'smooth' })}
+              className="cursor-pointer rounded-3xl bg-gradient-to-br from-emerald-200 to-emerald-400 text-navy-950 p-6 shadow-2xl border border-emerald-200/60 hover:shadow-emerald-500/30 transition-shadow"
+            >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider opacity-75">Architecture</span>
                 <Sparkles className="w-5 h-5" />
@@ -191,23 +190,34 @@ export default function LandingPage() {
               <p className="mt-1 text-sm font-medium text-navy-900/80">
                 PostgreSQL 17, Flyway migrations, row-level locking, and double-entry ledger integrity.
               </p>
-            </div>
+              <p className="mt-3 text-[11px] font-bold uppercase tracking-wider opacity-70">Explore Security →</p>
+            </motion.div>
 
-            <div className="rounded-3xl bg-white/10 border border-white/15 backdrop-blur-md p-6 shadow-2xl">
+            <motion.div
+              whileHover={cardShakeHover}
+              whileTap={{ scale: 0.99 }}
+              onClick={() => navigate(isAuthenticated ? dashboardHref : '/register')}
+              className="cursor-pointer rounded-3xl bg-white/10 border border-white/15 hover:border-emerald-400/50 backdrop-blur-md p-6 shadow-2xl hover:shadow-emerald-500/20 transition-colors"
+            >
               <div className="flex items-center justify-between text-xs text-slate-300">
-                <span>Sample Account Overview</span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 font-semibold">ACTIVE</span>
+                <span>Sample Account Preview</span>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 font-semibold">DEMO UI</span>
               </div>
-              <p className="mt-4 text-xs text-slate-400">Simulated Available Balance</p>
+              <p className="mt-4 text-xs text-slate-400">Illustrative Virtual Balance</p>
               <p className="text-3xl font-extrabold text-white mt-0.5">₹2,48,500.00</p>
               <div className="mt-5 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-xl bg-white/10 py-2 text-xs font-medium">Transfer</div>
                 <div className="rounded-xl bg-white/10 py-2 text-xs font-medium">Pay EMI</div>
                 <div className="rounded-xl bg-white/10 py-2 text-xs font-medium">PDF</div>
               </div>
-            </div>
+            </motion.div>
 
-            <div className="rounded-3xl bg-white/10 border border-white/15 backdrop-blur-md p-6 shadow-2xl">
+            <motion.div
+              whileHover={cardShakeHover}
+              whileTap={{ scale: 0.99 }}
+              onClick={() => document.getElementById('emi-calculator')?.scrollIntoView({ behavior: 'smooth' })}
+              className="cursor-pointer rounded-3xl bg-white/10 border border-white/15 hover:border-emerald-400/50 backdrop-blur-md p-6 shadow-2xl hover:shadow-emerald-500/20 transition-colors"
+            >
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-1 rounded-full bg-white/10 text-xs font-medium text-slate-200">
                   Credit Risk Model
@@ -218,7 +228,8 @@ export default function LandingPage() {
               <p className="mt-1 text-sm text-slate-300">
                 Transparent rule-based eligibility scoring with officer underwriting and full audit logs.
               </p>
-            </div>
+              <p className="mt-3 text-[11px] font-semibold text-emerald-300">Try EMI Simulator →</p>
+            </motion.div>
           </motion.div>
         </section>
       </div>
@@ -226,11 +237,11 @@ export default function LandingPage() {
       {/* Features */}
       <section id="features" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center max-w-2xl mx-auto">
-          <span className="text-xs font-bold uppercase tracking-widest text-emerald-600">Platform Capabilities</span>
-          <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold text-navy-900">
+          <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Platform Capabilities</span>
+          <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold text-white">
             Everything required for modern digital banking
           </h2>
-          <p className="mt-3 text-slate-600">
+          <p className="mt-3 text-slate-300">
             Built with Spring Boot, Java 21, PostgreSQL, and React for end-to-end reliability.
           </p>
         </div>
@@ -239,32 +250,33 @@ export default function LandingPage() {
           {FEATURES.map((feat) => {
             const Icon = feat.icon
             return (
-              <div
+              <motion.div
                 key={feat.title}
-                className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-card hover:shadow-soft transition"
+                whileHover={{ y: -4, rotate: [0, -0.6, 0.6, 0], transition: { duration: 0.3 } }}
+                className="bg-white/5 rounded-2xl p-6 border border-white/10 hover:border-emerald-400/40 backdrop-blur-sm shadow-2xl transition-colors"
               >
-                <div className="w-11 h-11 rounded-xl bg-navy-900 text-emerald-400 flex items-center justify-center">
+                <div className="w-11 h-11 rounded-xl bg-emerald-400/15 border border-emerald-400/30 text-emerald-300 flex items-center justify-center">
                   <Icon className="w-5 h-5" />
                 </div>
-                <h3 className="mt-4 text-lg font-bold text-navy-900">{feat.title}</h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">{feat.desc}</p>
-              </div>
+                <h3 className="mt-4 text-lg font-bold text-white">{feat.title}</h3>
+                <p className="mt-2 text-sm text-slate-300 leading-relaxed">{feat.desc}</p>
+              </motion.div>
             )
           })}
         </div>
       </section>
 
       {/* Loan Products */}
-      <section id="loans" className="bg-white border-y border-slate-200/80 py-20">
+      <section id="loans" className="bg-navy-900/60 border-y border-white/10 py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-600">Simulated Loan Suite</span>
-              <h2 className="mt-2 text-3xl font-extrabold text-navy-900">Tailored credit products</h2>
+              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Simulated Loan Suite</span>
+              <h2 className="mt-2 text-3xl font-extrabold text-white">Tailored credit products</h2>
             </div>
             <Link
               to="/register"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-navy-900 hover:text-emerald-600"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-300 hover:text-emerald-200"
             >
               Register to apply <ArrowRight className="w-4 h-4" />
             </Link>
@@ -272,28 +284,29 @@ export default function LandingPage() {
 
           <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {LOAN_PRODUCTS.map((loan) => (
-              <div
+              <motion.div
                 key={loan.name}
-                className="rounded-2xl border border-slate-200 p-5 bg-slate-50/70 hover:bg-white hover:shadow-soft transition flex flex-col justify-between"
+                whileHover={{ y: -4, rotate: [0, -0.8, 0.8, 0], transition: { duration: 0.3 } }}
+                className="rounded-2xl border border-white/10 hover:border-emerald-400/40 p-5 bg-white/5 backdrop-blur-sm transition-colors flex flex-col justify-between"
               >
                 <div>
-                  <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">
+                  <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-400/15 border border-emerald-400/25 text-emerald-300 text-xs font-bold">
                     From {loan.rate}
                   </span>
-                  <h3 className="mt-3 text-base font-bold text-navy-900">{loan.name}</h3>
-                  <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">{loan.desc}</p>
+                  <h3 className="mt-3 text-base font-bold text-white">{loan.name}</h3>
+                  <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">{loan.desc}</p>
                 </div>
-                <div className="mt-5 pt-4 border-t border-slate-200/80 text-xs space-y-1 text-slate-600">
+                <div className="mt-5 pt-4 border-t border-white/10 text-xs space-y-1 text-slate-300">
                   <div className="flex justify-between">
                     <span>Amount</span>
-                    <span className="font-semibold text-navy-900">{loan.range}</span>
+                    <span className="font-semibold text-white">{loan.range}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Tenure</span>
-                    <span className="font-semibold text-navy-900">{loan.tenure}</span>
+                    <span className="font-semibold text-white">{loan.tenure}</span>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
@@ -302,19 +315,21 @@ export default function LandingPage() {
       {/* Interactive EMI Calculator */}
       <section id="emi-calculator" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <span className="text-xs font-bold uppercase tracking-widest text-emerald-600">Plan Your Repayments</span>
-          <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold text-navy-900">
+          <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Plan Your Repayments</span>
+          <h2 className="mt-2 text-3xl sm:text-4xl font-extrabold text-white">
             Interactive EMI Calculator
           </h2>
-          <p className="mt-3 text-slate-600">
+          <p className="mt-3 text-slate-300">
             Adjust loan amount, interest rate, and tenure to preview monthly EMIs and amortization schedules.
           </p>
         </div>
-        <EmiCalculatorWidget />
+        <div className="dark">
+          <EmiCalculatorWidget />
+        </div>
       </section>
 
       {/* Security & How it Works */}
-      <section id="security" className="bg-navy-900 text-white py-20">
+      <section id="security" className="hero-fluted border-y border-white/10 text-white py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-12 items-center">
           <div>
             <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Bank-Grade Engineering</span>
@@ -327,7 +342,7 @@ export default function LandingPage() {
             </p>
             <div className="mt-8 grid sm:grid-cols-2 gap-4">
               {[
-                'BCrypt (strength 12) password hashing',
+                'BCrypt password hashing',
                 'Short-lived JWT + rotating refresh tokens',
                 'Account lock after 5 failed attempts',
                 'Double-entry ledger & row locking',
@@ -368,24 +383,24 @@ export default function LandingPage() {
       {/* FAQ */}
       <section id="faq" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
         <div className="text-center mb-10">
-          <span className="text-xs font-bold uppercase tracking-widest text-emerald-600">Support &amp; Clarity</span>
-          <h2 className="mt-2 text-3xl font-extrabold text-navy-900">Frequently Asked Questions</h2>
+          <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Support &amp; Clarity</span>
+          <h2 className="mt-2 text-3xl font-extrabold text-white">Frequently Asked Questions</h2>
         </div>
 
         <div className="space-y-3">
           {FAQS.map((faq, idx) => {
             const isOpen = openFaq === idx
             return (
-              <div key={faq.q} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+              <div key={faq.q} className="bg-white/5 rounded-2xl border border-white/10 overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                  className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-semibold text-navy-900"
+                  className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-semibold text-white"
                 >
                   <span>{faq.q}</span>
-                  <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
-                {isOpen && <div className="px-6 pb-4 text-sm text-slate-600 leading-relaxed">{faq.a}</div>}
+                {isOpen && <div className="px-6 pb-4 text-sm text-slate-300 leading-relaxed">{faq.a}</div>}
               </div>
             )
           })}
@@ -393,7 +408,7 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-navy-950 text-slate-400 py-12 border-t border-navy-900">
+      <footer className="bg-navy-950 text-slate-400 py-12 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
             <BrandLogo />
@@ -404,7 +419,7 @@ export default function LandingPage() {
           <div className="flex flex-wrap items-center gap-6 text-xs">
             <Link to="/login" className="hover:text-white transition">Sign In</Link>
             <Link to="/register" className="hover:text-white transition">Register</Link>
-            <a href="http://localhost:8080/swagger-ui.html" target="_blank" rel="noreferrer" className="hover:text-white transition">
+            <a href="/swagger-ui.html" target="_blank" rel="noreferrer" className="hover:text-white transition">
               API Docs (Swagger)
             </a>
           </div>
