@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import DashboardLayout from '../components/DashboardLayout'
+import ColorThemePicker from '../components/ColorThemePicker'
 import { useAuth } from '../context/AuthContext'
 import api, { extractErrorMessage } from '../lib/api'
 
@@ -160,42 +161,52 @@ export default function SettingsPage() {
           </button>
         </form>
 
-        <form
-          onSubmit={handleChangePassword}
-          className="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-card space-y-4 h-fit"
-        >
-          <h2 className="text-base font-bold text-navy-900 dark:text-white">Change Password</h2>
-          <p className="text-xs text-slate-500">
-            Changing your password revokes all active refresh tokens and requires signing in again.
-          </p>
-          <div>
-            <label className="text-xs font-medium text-slate-500">Current Password</label>
-            <input
-              type="password"
-              required
-              value={passwords.currentPassword}
-              onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
-              className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm"
-            />
+        <div className="lg:col-span-5 space-y-6 h-fit">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-card space-y-3">
+            <h2 className="text-base font-bold text-navy-900 dark:text-white">Interface Color Theme</h2>
+            <p className="text-xs text-slate-500">
+              Choose one of the four Finova palettes. Saved locally to match your preference across light and dark modes.
+            </p>
+            <ColorThemePicker variant="cards" />
           </div>
-          <div>
-            <label className="text-xs font-medium text-slate-500">New Password</label>
-            <input
-              type="password"
-              required
-              value={passwords.newPassword}
-              onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
-              className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={savingPassword}
-            className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition"
+
+          <form
+            onSubmit={handleChangePassword}
+            className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-card space-y-4"
           >
-            {savingPassword ? 'Updating...' : 'Update Password'}
-          </button>
-        </form>
+            <h2 className="text-base font-bold text-navy-900 dark:text-white">Change Password</h2>
+            <p className="text-xs text-slate-500">
+              Changing your password revokes all active refresh tokens and requires signing in again.
+            </p>
+            <div>
+              <label className="text-xs font-medium text-slate-500">Current Password</label>
+              <input
+                type="password"
+                required
+                value={passwords.currentPassword}
+                onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
+                className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-500">New Password</label>
+              <input
+                type="password"
+                required
+                value={passwords.newPassword}
+                onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
+                className="mt-1 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={savingPassword}
+              className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm transition"
+            >
+              {savingPassword ? 'Updating...' : 'Update Password'}
+            </button>
+          </form>
+        </div>
       </div>
     </DashboardLayout>
   )

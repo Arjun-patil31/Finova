@@ -19,6 +19,15 @@ export function getDashboardRouteForUser(user) {
   return '/dashboard'
 }
 
+export const COLOR_THEMES = [
+  { id: 'emerald', name: 'Navy Emerald', accentHex: '#10b981', primaryHex: '#0a1628' },
+  { id: 'sapphire', name: 'Ocean Sapphire', accentHex: '#06b6d4', primaryHex: '#0f1c3f' },
+  { id: 'violet', name: 'Royal Violet', accentHex: '#8b5cf6', primaryHex: '#1f0c42' },
+  { id: 'amber', name: 'Warm Gold', accentHex: '#f59e0b', primaryHex: '#181513' },
+]
+
+const COLOR_THEME_STORAGE_KEY = 'finova_color_theme'
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
@@ -32,6 +41,10 @@ export function AuthProvider({ children }) {
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem('finova_dark_mode') === 'true'
   })
+  const [colorTheme, setColorThemeState] = useState(() => {
+    const saved = localStorage.getItem(COLOR_THEME_STORAGE_KEY)
+    return COLOR_THEMES.some((t) => t.id === saved) ? saved : 'emerald'
+  })
 
   useEffect(() => {
     const root = document.documentElement
@@ -42,6 +55,17 @@ export function AuthProvider({ children }) {
     }
     localStorage.setItem('finova_dark_mode', String(darkMode))
   }, [darkMode])
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-color-theme', colorTheme)
+    localStorage.setItem(COLOR_THEME_STORAGE_KEY, colorTheme)
+  }, [colorTheme])
+
+  const setColorTheme = (nextTheme) => {
+    if (COLOR_THEMES.some((t) => t.id === nextTheme)) {
+      setColorThemeState(nextTheme)
+    }
+  }
 
   const syncProfile = useCallback(async () => {
     const tokens = getStoredTokens()
@@ -121,6 +145,9 @@ export function AuthProvider({ children }) {
         user,
         loading,
         darkMode,
+        colorTheme,
+        setColorTheme,
+        colorThemes: COLOR_THEMES,
         isAuthenticated: Boolean(user && getStoredTokens()?.accessToken),
         login,
         register,

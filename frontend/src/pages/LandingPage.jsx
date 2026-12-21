@@ -18,6 +18,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import BrandLogo from '../components/BrandLogo'
+import ColorThemePicker from '../components/ColorThemePicker'
 import EmiCalculatorWidget from '../components/EmiCalculatorWidget'
 import { useAuth, getDashboardRouteForUser } from '../context/AuthContext'
 
@@ -106,6 +107,7 @@ export default function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-3">
+            <ColorThemePicker variant="compact" surface="dark" />
             {isAuthenticated ? (
               <Link
                 to={dashboardHref}

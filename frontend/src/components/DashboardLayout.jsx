@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react'
 import BrandLogo from './BrandLogo'
+import ColorThemePicker from './ColorThemePicker'
 import { getPrimaryRole, useAuth } from '../context/AuthContext'
 import api from '../lib/api'
 
@@ -230,6 +231,7 @@ export default function DashboardLayout({ title, subtitle, children }) {
               />
             </div>
 
+            <ColorThemePicker variant="compact" surface="light" />
             <button
               type="button"
               onClick={toggleDarkMode}

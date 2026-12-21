@@ -2,9 +2,119 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+[data-color-theme='emerald'] {
+  --color-navy-50: 240 244 249;
+  --color-navy-100: 220 229 242;
+  --color-navy-200: 184 203 229;
+  --color-navy-500: 45 74 119;
+  --color-navy-700: 22 42 71;
+  --color-navy-800: 15 31 56;
+  --color-navy-900: 10 22 40;
+  --color-navy-950: 6 13 25;
+
+  --color-accent-50: 236 253 245;
+  --color-accent-100: 209 250 229;
+  --color-accent-200: 167 243 208;
+  --color-accent-300: 110 231 183;
+  --color-accent-400: 52 211 153;
+  --color-accent-500: 16 185 129;
+  --color-accent-600: 5 150 105;
+  --color-accent-700: 4 120 87;
+  --color-accent-800: 6 95 70;
+  --color-accent-900: 6 78 59;
+
+  --color-page-bg: 248 250 252;
+  --color-page-bg-dark: 2 6 23;
+  --color-hero-glow: 16 185 129;
+}
+
+[data-color-theme='sapphire'] {
+  --color-navy-50: 239 246 255;
+  --color-navy-100: 219 234 254;
+  --color-navy-200: 191 219 254;
+  --color-navy-500: 37 99 235;
+  --color-navy-700: 29 78 216;
+  --color-navy-800: 23 37 84;
+  --color-navy-900: 15 28 63;
+  --color-navy-950: 8 15 36;
+
+  --color-accent-50: 236 254 255;
+  --color-accent-100: 207 250 254;
+  --color-accent-200: 165 243 252;
+  --color-accent-300: 103 232 249;
+  --color-accent-400: 34 211 238;
+  --color-accent-500: 6 182 212;
+  --color-accent-600: 8 145 178;
+  --color-accent-700: 14 116 144;
+  --color-accent-800: 21 94 117;
+  --color-accent-900: 22 78 99;
+
+  --color-page-bg: 241 247 254;
+  --color-page-bg-dark: 4 11 28;
+  --color-hero-glow: 6 182 212;
+}
+
+[data-color-theme='violet'] {
+  --color-navy-50: 245 243 255;
+  --color-navy-100: 237 233 254;
+  --color-navy-200: 221 214 254;
+  --color-navy-500: 91 33 182;
+  --color-navy-700: 67 24 128;
+  --color-navy-800: 46 16 101;
+  --color-navy-900: 31 12 66;
+  --color-navy-950: 18 7 38;
+
+  --color-accent-50: 245 243 255;
+  --color-accent-100: 237 233 254;
+  --color-accent-200: 221 214 254;
+  --color-accent-300: 196 181 253;
+  --color-accent-400: 167 139 250;
+  --color-accent-500: 139 92 246;
+  --color-accent-600: 124 58 237;
+  --color-accent-700: 109 40 217;
+  --color-accent-800: 91 33 182;
+  --color-accent-900: 76 29 149;
+
+  --color-page-bg: 247 245 255;
+  --color-page-bg-dark: 11 7 24;
+  --color-hero-glow: 139 92 246;
+}
+
+[data-color-theme='amber'] {
+  --color-navy-50: 250 250 249;
+  --color-navy-100: 245 245 244;
+  --color-navy-200: 231 229 228;
+  --color-navy-500: 87 83 78;
+  --color-navy-700: 51 46 42;
+  --color-navy-800: 36 32 29;
+  --color-navy-900: 24 21 19;
+  --color-navy-950: 14 12 11;
+
+  --color-accent-50: 255 251 235;
+  --color-accent-100: 254 243 199;
+  --color-accent-200: 253 230 138;
+  --color-accent-300: 252 211 77;
+  --color-accent-400: 251 191 36;
+  --color-accent-500: 245 158 11;
+  --color-accent-600: 217 119 6;
+  --color-accent-700: 180 83 9;
+  --color-accent-800: 146 64 14;
+  --color-accent-900: 120 53 15;
+
+  --color-page-bg: 253 250 244;
+  --color-page-bg-dark: 14 12 10;
+  --color-hero-glow: 245 158 11;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200;
+    background-color: rgb(var(--color-page-bg));
+    @apply text-slate-900 dark:text-slate-100 transition-colors duration-200;
+  }
+
+  .dark body {
+    background-color: rgb(var(--color-page-bg-dark));
   }
 }
 
@@ -15,7 +125,12 @@
       rgba(255, 255, 255, 0.028) 0px,
       rgba(255, 255, 255, 0.028) 1px,
       rgba(0, 0, 0, 0.16) 44px,
-      rgba(16, 185, 129, 0.04) 88px
+      rgba(var(--color-hero-glow), 0.04) 88px
     ),
-    radial-gradient(circle at 50% 15%, rgba(16, 185, 129, 0.28) 0%, rgba(10, 22, 40, 0.96) 58%, #060d19 100%);
+    radial-gradient(
+      circle at 50% 15%,
+      rgba(var(--color-hero-glow), 0.28) 0%,
+      rgb(var(--color-navy-900) / 0.96) 58%,
+      rgb(var(--color-navy-950)) 100%
+    );
 }
