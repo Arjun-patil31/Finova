@@ -119,17 +119,19 @@
 }
 
 .hero-fluted {
-  background:
+  background-color: #060d19;
+  background-color: rgb(var(--color-navy-950));
+  background-image:
     repeating-linear-gradient(
       90deg,
       rgba(255, 255, 255, 0.028) 0px,
       rgba(255, 255, 255, 0.028) 1px,
       rgba(0, 0, 0, 0.16) 44px,
-      rgba(var(--color-hero-glow), 0.04) 88px
+      rgb(var(--color-hero-glow) / 0.04) 88px
     ),
     radial-gradient(
       circle at 50% 15%,
-      rgba(var(--color-hero-glow), 0.28) 0%,
+      rgb(var(--color-hero-glow) / 0.28) 0%,
       rgb(var(--color-navy-900) / 0.96) 58%,
       rgb(var(--color-navy-950)) 100%
     );
