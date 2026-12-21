@@ -240,7 +240,7 @@ Key variables:
 - `MAIL_ENABLED`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`
 - `FILE_STORAGE_PATH`
 - `DEMO_SEED_ENABLED` (`true` for local dev only; `false` in production)
-- `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_OFFICER1_EMAIL`, `BOOTSTRAP_OFFICER1_PASSWORD`, `BOOTSTRAP_OFFICER2_EMAIL`, `BOOTSTRAP_OFFICER2_PASSWORD` (optional production Admin & Loan Officer bootstrap credentials; skipped when blank)
+- `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_OFFICER_EMAIL`, `BOOTSTRAP_OFFICER_PASSWORD` (optional production 1 Admin & 1 Loan Officer bootstrap credentials; skipped when blank)
 - `VITE_API_BASE_URL` (defaults to `/api` in unified production builds or `http://localhost:8080/api` locally)
 
 ---
@@ -404,7 +404,7 @@ Finova includes a unified root [`Dockerfile`](Dockerfile) and [`render.yaml`](re
    - Root Context `.` using `./Dockerfile` (`docker-entrypoint.sh` automatically converts Render's `DATABASE_URL` into `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD`, and respects `PORT`).
    - Serves the React SPA (`/` and client routes via `SpaForwardingController`) + REST API (`/api/**`) from the **single Render URL** with zero cross-origin issues.
    - Runs with `SPRING_PROFILES_ACTIVE=prod` and `DEMO_SEED_ENABLED=false` (never expose demo admin credentials in public deployments).
-   - **Optional Staff Bootstrap (1 Admin + 2 Loan Officers):** Set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` (and optionally `BOOTSTRAP_OFFICER1_EMAIL/PASSWORD`, `BOOTSTRAP_OFFICER2_EMAIL/PASSWORD`) in the Render Environment tab if you want staff accounts created automatically on startup. Leave blank to skip.
+   - **Optional Staff Bootstrap (1 Admin + 1 Loan Officer):** Set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` (and optionally `BOOTSTRAP_OFFICER_EMAIL`, `BOOTSTRAP_OFFICER_PASSWORD`) in the Render Environment tab if you want staff accounts created automatically on startup. Leave blank to skip.
    - Note: Render's `free` tier uses an ephemeral container filesystem—uploaded sample KYC documents will not persist across restarts unless you upgrade to `starter` and attach a Persistent Disk at `/var/finova/storage` (matching `FILE_STORAGE_PATH=/var/finova/storage`).
    - Health Check Path: `/actuator/health`.
 

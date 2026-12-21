@@ -83,10 +83,8 @@ finova:
   bootstrap:
     admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
     admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
-    officer1-email: ${BOOTSTRAP_OFFICER1_EMAIL:}
-    officer1-password: ${BOOTSTRAP_OFFICER1_PASSWORD:}
-    officer2-email: ${BOOTSTRAP_OFFICER2_EMAIL:}
-    officer2-password: ${BOOTSTRAP_OFFICER2_PASSWORD:}
+    officer-email: ${BOOTSTRAP_OFFICER_EMAIL:${BOOTSTRAP_OFFICER1_EMAIL:}}
+    officer-password: ${BOOTSTRAP_OFFICER_PASSWORD:${BOOTSTRAP_OFFICER1_PASSWORD:}}
   banking:
     max-demo-deposit-amount: 100000.00
     max-demo-withdrawal-amount: 100000.00

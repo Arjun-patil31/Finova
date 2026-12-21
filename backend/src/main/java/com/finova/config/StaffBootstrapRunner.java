@@ -16,8 +16,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Optional environment-driven staff bootstrapper for production/cloud deployments
- * where demo seeding is disabled. Creates up to 3 optional staff accounts (1 Admin
- * + 2 Loan Officers) only when explicitly configured via environment variables.
+ * where demo seeding is disabled. Creates optional staff accounts (1 Admin
+ * + 1 Loan Officer) only when explicitly configured via environment variables.
  */
 @Component
 @Order(10)
@@ -31,10 +31,8 @@ public class StaffBootstrapRunner implements CommandLineRunner {
 
     private final String adminEmail;
     private final String adminPassword;
-    private final String officer1Email;
-    private final String officer1Password;
-    private final String officer2Email;
-    private final String officer2Password;
+    private final String officerEmail;
+    private final String officerPassword;
 
     public StaffBootstrapRunner(
             UserRepository userRepository,
@@ -42,27 +40,22 @@ public class StaffBootstrapRunner implements CommandLineRunner {
             PasswordEncoder passwordEncoder,
             @Value("${finova.bootstrap.admin-email:}") String adminEmail,
             @Value("${finova.bootstrap.admin-password:}") String adminPassword,
-            @Value("${finova.bootstrap.officer1-email:}") String officer1Email,
-            @Value("${finova.bootstrap.officer1-password:}") String officer1Password,
-            @Value("${finova.bootstrap.officer2-email:}") String officer2Email,
-            @Value("${finova.bootstrap.officer2-password:}") String officer2Password
+            @Value("${finova.bootstrap.officer-email:}") String officerEmail,
+            @Value("${finova.bootstrap.officer-password:}") String officerPassword
     ) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
         this.adminEmail = adminEmail;
         this.adminPassword = adminPassword;
-        this.officer1Email = officer1Email;
-        this.officer1Password = officer1Password;
-        this.officer2Email = officer2Email;
-        this.officer2Password = officer2Password;
+        this.officerEmail = officerEmail;
+        this.officerPassword = officerPassword;
     }
 
     @Override
     public void run(String... args) {
         bootstrapAccount("Finova", "Administrator", adminEmail, adminPassword, "+91-9000000010", RoleName.ADMIN);
-        bootstrapAccount("Senior", "Loan Officer 1", officer1Email, officer1Password, "+91-9000000011", RoleName.LOAN_OFFICER);
-        bootstrapAccount("Senior", "Loan Officer 2", officer2Email, officer2Password, "+91-9000000012", RoleName.LOAN_OFFICER);
+        bootstrapAccount("Senior", "Loan Officer", officerEmail, officerPassword, "+91-9000000011", RoleName.LOAN_OFFICER);
     }
 
     private void bootstrapAccount(

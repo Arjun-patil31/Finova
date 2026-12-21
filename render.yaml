@@ -32,11 +32,7 @@ services:
         value: ""
       - key: BOOTSTRAP_ADMIN_PASSWORD
         value: ""
-      - key: BOOTSTRAP_OFFICER1_EMAIL
+      - key: BOOTSTRAP_OFFICER_EMAIL
         value: ""
-      - key: BOOTSTRAP_OFFICER1_PASSWORD
-        value: ""
-      - key: BOOTSTRAP_OFFICER2_EMAIL
-        value: ""
-      - key: BOOTSTRAP_OFFICER2_PASSWORD
+      - key: BOOTSTRAP_OFFICER_PASSWORD
         value: ""
